@@ -169,6 +169,90 @@ public sealed class DeviceHubViewModelTests
         }
     }
 
+    [Fact]
+    public void PressingPass_ImmediatelyReturnsToDevicesHub_WhileFailStaysOnCurrentTest()
+    {
+        var (vm, _) = CreateSut();
+        using (vm)
+        {
+            // Single-test sub-pages return immediately to Hub on Pass
+            vm.SelectSection("Keyboard");
+            Assert.Equal("Keyboard", vm.ActiveSection);
+            vm.MarkDeviceResultCommand.Execute("keyboard|Keyboard Key Test|Input|Fail");
+            Assert.Equal("Keyboard", vm.ActiveSection); // Fail keeps user on test page
+
+            vm.MarkDeviceResultCommand.Execute("keyboard|Keyboard Key Test|Input|Pass");
+            Assert.Equal("Hub", vm.ActiveSection);
+            Assert.Equal(TestStatus.Passed, vm.KeyboardStatus);
+
+            vm.SelectSection("Camera");
+            Assert.Equal("Camera", vm.ActiveSection);
+            vm.MarkDeviceResultCommand.Execute("camera|Webcam Preview|Input|Pass");
+            Assert.Equal("Hub", vm.ActiveSection);
+            Assert.Equal(TestStatus.Passed, vm.CameraStatus);
+
+            // Audio page holds Speakers & Mic side-by-side: stays until both Pass, then returns to Hub
+            vm.SelectSection("Audio");
+            vm.MarkDeviceResultCommand.Execute("speaker|Stereo Speakers|Audio|Pass");
+            Assert.Equal("Audio", vm.ActiveSection);
+            vm.MarkDeviceResultCommand.Execute("microphone|Microphone Recording|Audio|Pass");
+            Assert.Equal("Hub", vm.ActiveSection);
+            Assert.Equal(TestStatus.Passed, vm.AudioHubStatus);
+        }
+    }
+
+    [Fact]
+    public void CameraSection_AsksUserPermissionBeforeOpeningCamera_AndHandlesDeclineAndReset()
+    {
+        var (vm, _) = CreateSut();
+        using (vm)
+        {
+            vm.SelectSection("Camera");
+            Assert.True(vm.IsCameraPermissionPromptVisible);
+            Assert.False(vm.IsCameraPermissionGranted);
+            Assert.False(vm.IsCameraPermissionDenied);
+            Assert.False(vm.IsCameraStreaming);
+
+            vm.DenyCameraPermissionCommand.Execute(null);
+            Assert.True(vm.IsCameraPermissionDenied);
+            Assert.False(vm.IsCameraPermissionPromptVisible);
+            Assert.False(vm.IsCameraStreaming);
+
+            vm.RequestCameraPermissionCommand.Execute(null);
+            Assert.True(vm.IsCameraPermissionPromptVisible);
+            Assert.False(vm.IsCameraPermissionDenied);
+        }
+    }
+
+    [Fact]
+    public void WindowsCameraCaptureService_FrameConverters_ProduceExpectedTopDownBgr32()
+    {
+        // YUY2 (2x1 neutral mid-gray pixels: Y=128, U=128, V=128) -> BGR32 (~130, 130, 130, 255)
+        byte[] yuy2 = [128, 128, 128, 128];
+        byte[] bgr = WindowsCameraCaptureService.ConvertYuy2BytesToBgr32(yuy2, width: 2, height: 1, srcStride: 4);
+        Assert.Equal(8, bgr.Length);
+        Assert.Equal(255, bgr[3]);
+        Assert.Equal(255, bgr[7]);
+        Assert.InRange(bgr[0], (byte)120, (byte)140);
+        Assert.InRange(bgr[1], (byte)120, (byte)140);
+        Assert.InRange(bgr[2], (byte)120, (byte)140);
+
+        // Bottom-up RGB32 flip (negative stride): row 0 in memory is bottom row, should land on row 1 in top-down output
+        byte[] src = [10, 20, 30, 255, 110, 120, 130, 255]; // 1x2 image
+        var handle = System.Runtime.InteropServices.GCHandle.Alloc(src, System.Runtime.InteropServices.GCHandleType.Pinned);
+        try
+        {
+            byte[]? flipped = WindowsCameraCaptureService.CopyRgb32ToTopDownBgr32(
+                handle.AddrOfPinnedObject(), src.Length, width: 1, height: 2, defaultStride: -4);
+            Assert.NotNull(flipped);
+            Assert.Equal(new byte[] { 110, 120, 130, 255, 10, 20, 30, 255 }, flipped);
+        }
+        finally
+        {
+            handle.Free();
+        }
+    }
+
     [SkippableFact]
     [Trait("Category", "Hardware")]
     public void SelectSection_Display_EnumeratesAttachedDisplays()

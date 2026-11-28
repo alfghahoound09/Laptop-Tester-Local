@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="clr-namespace:LaptopTester.App.Converters"
+             xmlns:services="clr-namespace:LaptopTester.App.Services"
              xmlns:models="clr-namespace:LaptopTester.Core.Models;assembly=LaptopTester.Core">
     <Application.Resources>
         <ResourceDictionary>
@@ -17,6 +18,10 @@
             <conv:StatusToBorderBrushConverter x:Key="StatusToBorderBrush"/>
             <conv:StatusToCardBorderBrushConverter x:Key="StatusToCardBorderBrush"/>
             <conv:StatusToLabelConverter x:Key="StatusToLabel"/>
+            <conv:LocalizedStatusMultiConverter x:Key="LocStatusMulti"/>
+            <conv:LocalizedTestTitleMultiConverter x:Key="LocTestTitleMulti"/>
+            <conv:LocalizedPenaltyMultiConverter x:Key="LocPenaltyMulti"/>
+            <conv:LocalizedSessionNoteMultiConverter x:Key="LocSessionNoteMulti"/>
             <conv:VerdictToBrushConverter x:Key="VerdictToBrush"/>
             <conv:VerdictToBgBrushConverter x:Key="VerdictToBgBrush"/>
             <conv:EqualsToBoolConverter x:Key="EqBool"/>
@@ -33,7 +38,14 @@
                         HorizontalAlignment="Left" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="6" Height="6" Fill="{Binding Converter={StaticResource StatusToBrush}}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock Text="{Binding Converter={StaticResource StatusToLabel}}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding Converter={StaticResource StatusToBrush}}"/>
+                        <TextBlock FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding Converter={StaticResource StatusToBrush}}">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{StaticResource LocStatusMulti}">
+                                    <Binding/>
+                                    <Binding Path="CurrentLanguage" Source="{x:Static services:LocProxy.Instance}"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
                     </StackPanel>
                 </Border>
             </DataTemplate>

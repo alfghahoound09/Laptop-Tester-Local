@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
+using LaptopTester.App.Services;
 using LaptopTester.Core.Models;
 
 namespace LaptopTester.App.Converters;
@@ -197,22 +198,77 @@ public sealed class StatusToLabelConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         if (value is TestStatus ts)
-        {
-            return ts switch
-            {
-                TestStatus.Running => "Scanning...",
-                TestStatus.Pending => "Pending",
-                TestStatus.Passed => "Passed",
-                TestStatus.Warning => "Warning",
-                TestStatus.Failed => "Failed",
-                TestStatus.Skipped => "Skipped",
-                _ => ts.ToString()
-            };
-        }
+            return LocProxy.Instance[$"Status.{ts}"];
         return value?.ToString() ?? "";
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Multi-binding status label converter that re-evaluates automatically whenever CurrentLanguage changes.</summary>
+public sealed class LocalizedStatusMultiConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values.Length > 0 && values[0] is TestStatus ts)
+            return LocProxy.Instance[$"Status.{ts}"];
+        return values.Length > 0 ? values[0]?.ToString() ?? "" : "";
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Translates a recorded TestResultEntry / ScoreDeduction title from its stable TestId whenever CurrentLanguage changes.</summary>
+public sealed class LocalizedTestTitleMultiConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        string? testId = values.Length > 0 ? values[0]?.ToString() : null;
+        string fallback = values.Length > 1 ? values[1]?.ToString() ?? "" : "";
+        if (!string.IsNullOrWhiteSpace(testId))
+        {
+            string key = $"QuickTest.Step.{testId.Trim().ToLowerInvariant()}";
+            string resolved = LocProxy.Instance[key];
+            if (!string.Equals(resolved, key, StringComparison.OrdinalIgnoreCase))
+                return resolved;
+        }
+        return fallback;
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Formats score deduction points with localized unit ("-14 pts" / "-14 điểm").</summary>
+public sealed class LocalizedPenaltyMultiConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        int pts = values.Length > 0 && values[0] is int n ? n : 0;
+        string unit = LocProxy.Instance["Common.Pts"];
+        bool withBullet = parameter is string s && s.Equals("bullet", StringComparison.OrdinalIgnoreCase);
+        return withBullet ? $"-{pts} {unit} · " : $"-{pts} {unit}";
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Translates default auto-generated session note labels while preserving custom technician notes.</summary>
+public sealed class LocalizedSessionNoteMultiConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        string note = values.Length > 0 ? values[0]?.ToString() ?? "" : "";
+        if (string.Equals(note, "Quick Test Wizard session", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(note, "Phiên kiểm tra nhanh", StringComparison.OrdinalIgnoreCase))
+            return LocProxy.Instance["QuickTest.SessionDefaultNote"];
+        return note;
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
 

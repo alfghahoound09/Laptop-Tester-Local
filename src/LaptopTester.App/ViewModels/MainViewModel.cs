@@ -80,11 +80,12 @@ public partial class MainViewModel : ObservableObject
         Settings.UpdateStatusChanged += res =>
         {
             HasAvailableUpdate = res.IsUpdateAvailable && res.PrimaryAsset is not null;
-            AvailableUpdateLabel = HasAvailableUpdate ? $"Update {res.LatestRelease?.TagName}" : "";
+            AvailableUpdateLabel = HasAvailableUpdate
+                ? _loc.Format("Chrome.UpdateLabel", res.LatestRelease?.TagName ?? "")
+                : "";
         };
 
         AppVersionLabel = $"v{GitHubUpdateService.GetCurrentVersion()}";
-        PrivilegeShortLabel = HardwareService.IsCurrentProcessAdministrator() ? "Admin" : "Standard";
         RefreshLabels();
         RefreshSessionBadge();
         Navigate(AppTab.Dashboard);
@@ -103,6 +104,9 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     public void Navigate(AppTab tab)
     {
+        if (ActiveTab == AppTab.Devices && tab != AppTab.Devices)
+            Devices.StopActiveMedia();
+
         ActiveTab = tab;
         CurrentViewModel = tab switch
         {
@@ -152,7 +156,9 @@ public partial class MainViewModel : ObservableObject
     private void RefreshSessionBadge()
     {
         int count = _store.Results.Count;
-        SessionChecksBadge = $"{count} check{(count == 1 ? "" : "s")}";
+        SessionChecksBadge = count == 1
+            ? _loc.Format("Chrome.ChecksSingular", count)
+            : _loc.Format("Chrome.ChecksPlural", count);
     }
 
     private void RefreshLabels()
@@ -164,6 +170,11 @@ public partial class MainViewModel : ObservableObject
         NavReport = _loc.Get("Nav.Report");
         NavHistory = _loc.Get("Nav.History");
         NavSettings = _loc.Get("Nav.Settings");
+        PrivilegeShortLabel = HardwareService.IsCurrentProcessAdministrator()
+            ? _loc.Get("Chrome.Admin")
+            : _loc.Get("Chrome.Standard");
+        if (HasAvailableUpdate && !string.IsNullOrWhiteSpace(Settings.AvailableUpdateTag))
+            AvailableUpdateLabel = _loc.Format("Chrome.UpdateLabel", Settings.AvailableUpdateTag);
         RefreshSessionBadge();
     }
 }

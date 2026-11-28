@@ -50,6 +50,7 @@ public partial class ReportViewModel : ObservableObject
         _hardwareService = hardwareService;
         _historyService = historyService;
         _loc = loc;
+        _store.ResultsChanged += (_, _) => Refresh();
         _loc.LanguageChanged += () => { RefreshLabels(); Refresh(); };
         RefreshLabels();
         Refresh();
@@ -61,8 +62,10 @@ public partial class ReportViewModel : ObservableObject
         SaveBtnText = _loc.Get("Report.SaveSession");
         ExportJsonBtnText = _loc.Get("Report.ExportJson");
         ExportHtmlBtnText = _loc.Get("Report.ExportHtml");
-        if (string.IsNullOrEmpty(ExportStatus))
-            ExportStatus = "Review recorded results, add technician notes, and export a clean report.";
+        if (string.IsNullOrEmpty(ExportStatus)
+            || ExportStatus.StartsWith("Review recorded", StringComparison.Ordinal)
+            || ExportStatus.StartsWith("Xem lại kết quả", StringComparison.Ordinal))
+            ExportStatus = _loc.Get("Report.DefaultStatus");
     }
 
     [RelayCommand]
@@ -86,7 +89,7 @@ public partial class ReportViewModel : ObservableObject
         DisplayHeadline = completed == 0
             ? _loc.Get("Verdict.NotTested")
             : !IsCompleteSession
-                ? $"In Progress ({completed}/{total})"
+                ? _loc.Format("Dashboard.HeroInProgressTitle", completed, total)
                 : VerdictText;
 
         Deductions.Clear();
@@ -116,7 +119,7 @@ public partial class ReportViewModel : ObservableObject
     {
         var session = await BuildSessionAsync();
         await _historyService.SaveSessionAsync(session);
-        ExportStatus = $"Saved session {session.Id} to History";
+        ExportStatus = _loc.Format("Report.SavedFmt", session.Id);
     }
 
     [RelayCommand]
@@ -130,7 +133,7 @@ public partial class ReportViewModel : ObservableObject
         if (dlg.ShowDialog() != true) return;
         var session = await BuildSessionAsync();
         await _historyService.ExportHtmlAsync(dlg.FileName, session);
-        ExportStatus = $"Exported HTML: {dlg.FileName}";
+        ExportStatus = _loc.Format("Report.ExportedHtmlFmt", dlg.FileName);
         try { Process.Start(new ProcessStartInfo(dlg.FileName) { UseShellExecute = true }); } catch { }
     }
 
@@ -145,7 +148,7 @@ public partial class ReportViewModel : ObservableObject
         if (dlg.ShowDialog() != true) return;
         var session = await BuildSessionAsync();
         await _historyService.ExportJsonAsync(dlg.FileName, session);
-        ExportStatus = $"Exported JSON: {dlg.FileName}";
+        ExportStatus = _loc.Format("Report.ExportedJsonFmt", dlg.FileName);
     }
 }
 
@@ -174,6 +177,7 @@ public partial class HistoryViewModel : ObservableObject
         TitleText = _loc.Get("History.Title");
         RefreshBtnText = _loc.Get("History.Refresh");
         ClearBtnText = _loc.Get("History.Clear");
+        StatusText = _loc.Format("History.CountFmt", Sessions.Count);
     }
 
     [RelayCommand]
@@ -183,7 +187,7 @@ public partial class HistoryViewModel : ObservableObject
         var list = await _historyService.LoadSessionsAsync();
         Sessions.Clear();
         foreach (var s in list) Sessions.Add(s);
-        StatusText = $"{Sessions.Count} saved session(s)";
+        StatusText = _loc.Format("History.CountFmt", Sessions.Count);
 
         // Auto-select the most recent saved session so Session Details is never empty when history exists
         SelectedSession = !string.IsNullOrEmpty(prevId)
@@ -294,15 +298,31 @@ public partial class SettingsViewModel : ObservableObject
         string commit = GitHubUpdateService.GetCurrentCommitSha() ?? "local-dev";
         string shortCommit = commit.Length > 12 ? commit[..12] : commit;
         string appliedSha = string.IsNullOrWhiteSpace(saved.InstalledHotfixSha256)
-            ? "Verified automatically against SHA256SUMS.txt on update"
+            ? _loc.Get("Settings.IntegrityAuto")
             : saved.InstalledHotfixSha256;
-        BuildIntegritySummary = $"Build Commit: {shortCommit}\nLast Verified SHA-256: {appliedSha}";
+        BuildIntegritySummary = _loc.Format("Settings.IntegrityFmt", shortCommit, appliedSha);
     }
 
     private void RefreshLabels()
     {
         TitleText = _loc.Get("Settings.Title");
         PrivilegeHeader = _loc.Get("Settings.Privilege");
+        PrivilegeText = HardwareService.IsCurrentProcessAdministrator()
+            ? _loc.Get("Settings.PrivilegeAdmin")
+            : _loc.Get("Settings.PrivilegeStd");
+
+        var mode = _latestCheck?.InstallMode ?? GitHubUpdateService.DetectInstallMode(Environment.ProcessPath);
+        InstallModeBadge = FormatInstallMode(mode);
+
+        var saved = _updateService.LoadSettings();
+        LastCheckedText = saved.LastCheckedAt.HasValue
+            ? saved.LastCheckedAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+            : _loc.Get("Common.Never");
+
+        if (_latestCheck is null)
+            UpdateStatusText = _loc.Get("Settings.UpdatesDefaultStatus");
+
+        RefreshBuildIntegritySummary(saved);
     }
 
     [RelayCommand]
@@ -354,7 +374,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         if (IsCheckingUpdates || IsDownloadingUpdate) return;
         IsCheckingUpdates = true;
-        UpdateStatusText = "Checking GitHub Releases for updates...";
+        UpdateStatusText = _loc.Get("Settings.UpdatesChecking");
         try
         {
             var res = await _updateService.CheckForUpdatesAsync(
@@ -409,15 +429,15 @@ public partial class SettingsViewModel : ObservableObject
                 tokenOverride: string.IsNullOrWhiteSpace(GitHubTokenInput) ? null : GitHubTokenInput.Trim());
 
             UpdateStatusText = prepared.InstallMode == AppInstallMode.Portable
-                ? $"Replacing {Path.GetFileName(prepared.TargetExePath)} cleanly and restarting..."
-                : $"Installing {prepared.VersionTag} silently and restarting...";
+                ? _loc.Format("Settings.UpdatingPortableFmt", Path.GetFileName(prepared.TargetExePath))
+                : _loc.Format("Settings.UpdatingInstallerFmt", prepared.VersionTag);
 
             _updateService.LaunchUpdaterProcess(prepared);
             _shutdownApp();
         }
         catch (Exception ex)
         {
-            UpdateStatusText = $"Update failed: {ex.Message}";
+            UpdateStatusText = _loc.Format("Settings.UpdateFailedFmt", ex.Message);
         }
         finally
         {
@@ -432,8 +452,8 @@ public partial class SettingsViewModel : ObservableObject
         s.GitHubToken = string.IsNullOrWhiteSpace(GitHubTokenInput) ? null : GitHubTokenInput.Trim();
         _updateService.SaveSettings(s);
         UpdateStatusText = string.IsNullOrWhiteSpace(s.GitHubToken)
-            ? "Cleared optional GitHub token."
-            : "Saved GitHub token locally for private repository access.";
+            ? _loc.Get("Settings.TokenCleared")
+            : _loc.Get("Settings.TokenSaved");
     }
 
     [RelayCommand]
@@ -530,6 +550,8 @@ public partial class SettingsViewModel : ObservableObject
         UpdateStatusText = res.StatusMessage;
 
         var (formattedNotes, changelogUrl) = FormatReleaseNotes(res.LatestRelease?.ReleaseNotes);
+        if (string.Equals(formattedNotes, "View the full list of commits and changes on GitHub.", StringComparison.Ordinal))
+            formattedNotes = _loc.Get("Settings.ReleaseNotesFallback");
         UpdateReleaseNotes = formattedNotes;
         ReleaseChangelogUrl = changelogUrl ?? "";
         HasReleaseNotes = !string.IsNullOrWhiteSpace(formattedNotes) || !string.IsNullOrWhiteSpace(changelogUrl);
@@ -547,10 +569,10 @@ public partial class SettingsViewModel : ObservableObject
         UpdateStatusChanged?.Invoke(res);
     }
 
-    private static string FormatInstallMode(AppInstallMode mode) => mode switch
+    private string FormatInstallMode(AppInstallMode mode) => mode switch
     {
-        AppInstallMode.Installer => "Installed App",
-        AppInstallMode.Portable => "Portable App",
-        _ => "Development Build"
+        AppInstallMode.Installer => _loc.Get("Settings.ModeInstalled"),
+        AppInstallMode.Portable => _loc.Get("Settings.ModePortable"),
+        _ => _loc.Get("Settings.ModeDev")
     };
 }

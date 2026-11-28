@@ -1,6 +1,7 @@
 <UserControl x:Class="LaptopTester.App.Views.HistoryView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:LaptopTester.App.Services">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -18,7 +19,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Content="{Binding RefreshBtnText}" Command="{Binding LoadCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
-                <Button Content="Delete Selected" Command="{Binding DeleteSelectedCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
+                <Button Content="{Binding [History.DeleteSelected], Source={x:Static services:LocProxy.Instance}}" Command="{Binding DeleteSelectedCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
                 <Button Content="{Binding ClearBtnText}" Command="{Binding ClearAllCommand}" Style="{StaticResource DangerButtonStyle}"/>
             </StackPanel>
         </Grid>
@@ -34,8 +35,8 @@
             <Grid Grid.Column="0">
                 <Border Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top" Visibility="{Binding Sessions.Count, Converter={StaticResource ZeroVis}}">
                     <StackPanel>
-                        <TextBlock Text="No saved sessions yet" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,6"/>
-                        <TextBlock Text="Run a Quick Test (F2) and click Save to History to compare laptops side by side." Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding [History.EmptyTitle], Source={x:Static services:LocProxy.Instance}}" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,6"/>
+                        <TextBlock Text="{Binding [History.EmptyDesc], Source={x:Static services:LocProxy.Instance}}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
 
@@ -97,12 +98,12 @@
                 </ListBox>
             </Grid>
 
-            <!-- Detail: Selected Session Inspector (Auto-selects newest session on load) -->
+            <!-- Detail: Selected Session Inspector -->
             <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="620">
                     <StackPanel>
-                        <TextBlock Text="Session Details" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,10"/>
-                        <TextBlock Text="Save a diagnostic run to inspect results and notes here."
+                        <TextBlock Text="{Binding [History.DetailsHeader], Source={x:Static services:LocProxy.Instance}}" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,10"/>
+                        <TextBlock Text="{Binding [History.DetailsEmpty], Source={x:Static services:LocProxy.Instance}}"
                                    Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
                                    Visibility="{Binding SelectedSession, Converter={StaticResource NullToVis}, ConverterParameter=invert}"/>
                         <StackPanel Visibility="{Binding SelectedSession, Converter={StaticResource NullToVis}}">
@@ -112,7 +113,14 @@
                                 <Run Text=" · "/><Run Text="{Binding SelectedSession.StorageSummary, Mode=OneWay}"/>
                             </TextBlock>
                             <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,10" Visibility="{Binding SelectedSession.Notes, Converter={StaticResource NullToVis}}">
-                                <TextBlock Text="{Binding SelectedSession.Notes}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" FontSize="12.5"/>
+                                <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" FontSize="12.5">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource LocSessionNoteMulti}">
+                                            <Binding Path="SelectedSession.Notes"/>
+                                            <Binding Path="CurrentLanguage" Source="{x:Static services:LocProxy.Instance}"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
                             </Border>
                             <ItemsControl ItemsSource="{Binding SelectedSession.Results}">
                                 <ItemsControl.ItemTemplate>
@@ -123,8 +131,23 @@
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Title}" FontWeight="Medium" VerticalAlignment="Center"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding Status}" FontWeight="SemiBold" Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}" VerticalAlignment="Center"/>
+                                                <TextBlock FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,10,0" TextTrimming="CharacterEllipsis">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{StaticResource LocTestTitleMulti}">
+                                                            <Binding Path="TestId"/>
+                                                            <Binding Path="Title"/>
+                                                            <Binding Path="CurrentLanguage" Source="{x:Static services:LocProxy.Instance}"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                                <TextBlock Grid.Column="1" FontWeight="SemiBold" Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}" VerticalAlignment="Center">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{StaticResource LocStatusMulti}">
+                                                            <Binding Path="Status"/>
+                                                            <Binding Path="CurrentLanguage" Source="{x:Static services:LocProxy.Instance}"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>

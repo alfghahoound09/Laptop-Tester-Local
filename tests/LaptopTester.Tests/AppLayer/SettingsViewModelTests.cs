@@ -1,9 +1,13 @@
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using LaptopTester.App.Converters;
+using LaptopTester.App.Services;
 using LaptopTester.App.ViewModels;
 using LaptopTester.Core.Localization;
+using LaptopTester.Core.Models;
 using LaptopTester.Core.Services;
 using LaptopTester.Tests.TestInfrastructure;
 using Xunit;
@@ -149,5 +153,40 @@ public sealed class SettingsViewModelTests
         Assert.Equal(2, vm.Sessions.Count);
         Assert.NotNull(vm.SelectedSession);
         Assert.Equal(vm.Sessions[0].Id, vm.SelectedSession!.Id);
+    }
+
+    [Fact]
+    public void LocalizationMultiConverters_TranslateTitlesPenaltiesStatusesAndSessionNotesLive()
+    {
+        var loc = new LocalizationService();
+        LocProxy.Instance.Attach(loc);
+        try
+        {
+            var statusConv = new LocalizedStatusMultiConverter();
+            var titleConv = new LocalizedTestTitleMultiConverter();
+            var penaltyConv = new LocalizedPenaltyMultiConverter();
+            var noteConv = new LocalizedSessionNoteMultiConverter();
+
+            Assert.Equal("Passed", statusConv.Convert([TestStatus.Passed, "en"], typeof(string), null!, CultureInfo.InvariantCulture));
+            Assert.Equal("Battery Health & Real Capacity", titleConv.Convert(["battery", "Fallback", "en"], typeof(string), null!, CultureInfo.InvariantCulture));
+            Assert.Equal("-14 pts", penaltyConv.Convert([14, "en"], typeof(string), null!, CultureInfo.InvariantCulture));
+            Assert.Equal("-7 pts · ", penaltyConv.Convert([7, "en"], typeof(string), "bullet", CultureInfo.InvariantCulture));
+            Assert.Equal("Quick Test Wizard session", noteConv.Convert(["Quick Test Wizard session", "en"], typeof(string), null!, CultureInfo.InvariantCulture));
+
+            loc.SetLanguage("vi");
+
+            Assert.Equal("Đạt", statusConv.Convert([TestStatus.Passed, "vi"], typeof(string), null!, CultureInfo.InvariantCulture));
+            Assert.Equal("Cảnh báo", statusConv.Convert([TestStatus.Warning, "vi"], typeof(string), null!, CultureInfo.InvariantCulture));
+            Assert.Equal("Sức khỏe pin & dung lượng thực", titleConv.Convert(["battery", "Battery Health & Real Capacity", "vi"], typeof(string), null!, CultureInfo.InvariantCulture));
+            Assert.Equal("Custom Title", titleConv.Convert(["unknown_id", "Custom Title", "vi"], typeof(string), null!, CultureInfo.InvariantCulture));
+            Assert.Equal("-14 điểm", penaltyConv.Convert([14, "vi"], typeof(string), null!, CultureInfo.InvariantCulture));
+            Assert.Equal("-7 điểm · ", penaltyConv.Convert([7, "vi"], typeof(string), "bullet", CultureInfo.InvariantCulture));
+            Assert.Equal("Phiên kiểm tra nhanh", noteConv.Convert(["Quick Test Wizard session", "vi"], typeof(string), null!, CultureInfo.InvariantCulture));
+            Assert.Equal("My custom note", noteConv.Convert(["My custom note", "vi"], typeof(string), null!, CultureInfo.InvariantCulture));
+        }
+        finally
+        {
+            loc.SetLanguage("en");
+        }
     }
 }

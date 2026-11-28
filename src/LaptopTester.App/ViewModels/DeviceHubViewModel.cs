@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -38,12 +41,24 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
 {
     private readonly UsbConnectivityService _usbService;
     private readonly AudioCameraService _audioService;
+    private readonly WindowsCameraCaptureService _cameraCapture;
     private readonly BatteryService _batteryService;
     private readonly TestResultsStore _store;
+    private readonly LocalizationService _loc;
     private readonly EventHandler<string> _usbTopologyHandler;
     private readonly EventHandler<double> _micLevelHandler;
+    private readonly EventHandler<CameraFrameData> _cameraFrameHandler;
+    private readonly EventHandler<string> _cameraErrorHandler;
     private double _latestMicLevel;
     private int _micDispatchQueued;
+    private CameraFrameData? _latestCameraFrame;
+    private int _cameraDispatchQueued;
+    private int _selectedCameraIndex;
+    private string? _activeCameraName;
+    private int _activeCameraWidth;
+    private int _activeCameraHeight;
+    private BluetoothDetails? _lastBluetooth;
+    private BatteryDetails? _lastChargerBattery;
 
     private static readonly string[] SequentialOrder =
     [
@@ -81,18 +96,40 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
     public event Action<string>? LaunchDisplayFullScreenRequested;
 
     // Touchpad
-    [ObservableProperty] private int _leftClicks;
-    [ObservableProperty] private int _rightClicks;
-    [ObservableProperty] private int _middleClicks;
-    [ObservableProperty] private int _wheelEvents;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(LeftClicksDisplay))] private int _leftClicks;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(RightClicksDisplay))] private int _rightClicks;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(MiddleClicksDisplay))] private int _middleClicks;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(WheelEventsDisplay))] private int _wheelEvents;
 
-    // Speaker & Mic
+    public string LeftClicksDisplay => _loc.Format("Devices.Touchpad.LeftClick", LeftClicks);
+    public string RightClicksDisplay => _loc.Format("Devices.Touchpad.RightClick", RightClicks);
+    public string MiddleClicksDisplay => _loc.Format("Devices.Touchpad.MiddleClick", MiddleClicks);
+    public string WheelEventsDisplay => _loc.Format("Devices.Touchpad.Scroll", WheelEvents);
+
+    // Speaker, Mic & Live Camera Preview
     [ObservableProperty] private string _audioSummary = "";
     [ObservableProperty] private bool _isRecordingMic;
     [ObservableProperty] private string _micButtonText = "Start Recording";
     [ObservableProperty] private double _micLevelPercent;
     [ObservableProperty] private bool _hasRecordedAudio;
     public ObservableCollection<string> DetectedCameras { get; } = new();
+    public ObservableCollection<CameraDeviceInfo> AvailableVideoDevices { get; } = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCameraPermissionPromptVisible))]
+    [NotifyPropertyChangedFor(nameof(IsCameraPermissionDenied))]
+    [NotifyPropertyChangedFor(nameof(IsCameraPermissionGranted))]
+    private string _cameraPermissionState = "Prompt"; // Prompt | Granted | Denied
+
+    [ObservableProperty] private bool _isCameraStreaming;
+    [ObservableProperty] private bool _isCameraPrivacyBlocked;
+    [ObservableProperty] private bool _hasMultipleCameras;
+    [ObservableProperty] private string _cameraStatusText = "";
+    [ObservableProperty] private WriteableBitmap? _cameraPreviewFrame;
+
+    public bool IsCameraPermissionPromptVisible => CameraPermissionState == "Prompt";
+    public bool IsCameraPermissionDenied => CameraPermissionState == "Denied";
+    public bool IsCameraPermissionGranted => CameraPermissionState == "Granted";
 
     // USB & Connectivity
     [ObservableProperty] private string _usbWatcherLog = "Plug or unplug a USB device into each port to confirm Windows detects it";
@@ -110,13 +147,15 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
         AudioCameraService audioService,
         BatteryService batteryService,
         TestResultsStore store,
-        LocalizationService loc)
+        LocalizationService loc,
+        WindowsCameraCaptureService? cameraCapture = null)
     {
         _usbService = usbService;
         _audioService = audioService;
+        _cameraCapture = cameraCapture ?? new WindowsCameraCaptureService();
         _batteryService = batteryService;
         _store = store;
-        _ = loc;
+        _loc = loc;
 
         _usbTopologyHandler = (_, msg) =>
         {
@@ -144,12 +183,40 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
         };
         _audioService.MicrophoneLevelMeasured += _micLevelHandler;
 
-        _store.ResultsChanged += (_, _) => SyncStatusesFromStore();
+        _cameraFrameHandler = (_, frame) =>
+        {
+            Volatile.Write(ref _latestCameraFrame, frame);
+            var disp = Application.Current?.Dispatcher;
+            if (disp is null || disp.HasShutdownStarted || disp.HasShutdownFinished) return;
+            if (Interlocked.CompareExchange(ref _cameraDispatchQueued, 1, 0) != 0) return;
+            disp.BeginInvoke(DispatcherPriority.Render, () =>
+            {
+                Interlocked.Exchange(ref _cameraDispatchQueued, 0);
+                var next = Volatile.Read(ref _latestCameraFrame);
+                if (next is null || !IsCameraStreaming) return;
+                RenderCameraFrameOnUiThread(next);
+            });
+        };
+        _cameraCapture.FrameCaptured += _cameraFrameHandler;
 
-        RefreshLabels();
+        _cameraErrorHandler = (_, err) =>
+        {
+            var disp = Application.Current?.Dispatcher;
+            if (disp is null || disp.HasShutdownStarted || disp.HasShutdownFinished) return;
+            disp.BeginInvoke(DispatcherPriority.Normal, () =>
+            {
+                IsCameraStreaming = false;
+                CameraStatusText = _loc.Format("Devices.Camera.StatusErrorFmt", err);
+            });
+        };
+        _cameraCapture.CaptureError += _cameraErrorHandler;
+
+        _store.ResultsChanged += (_, _) => SyncStatusesFromStore();
+        _loc.LanguageChanged += RefreshLabels;
+
         InitKeyboardRows();
         InitPhysicalChecklist();
-        RefreshAudioDevices();
+        RefreshLabels();
         SyncStatusesFromStore();
     }
 
@@ -177,7 +244,49 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
 
     private void RefreshLabels()
     {
-        MicButtonText = IsRecordingMic ? "Stop Recording" : "Start Recording";
+        MicButtonText = IsRecordingMic ? _loc.Get("Devices.Audio.StopRec") : _loc.Get("Devices.Audio.StartRec");
+        if (TestedKeyCount == 0)
+            LastKeyText = _loc.Get("Devices.Keyboard.Prompt");
+        if (UsbControllers.Count == 0)
+            UsbWatcherLog = _loc.Get("Devices.Usb.DefaultLog");
+        if (_lastBluetooth is not null)
+            BluetoothSummary = _lastBluetooth.HasRadio ? $"{_lastBluetooth.RadioName} ({_lastBluetooth.Address})" : _loc.Get("Devices.Wireless.NoBt");
+        else
+            BluetoothSummary = _loc.Get("Devices.Wireless.NotScanned");
+
+        if (_lastChargerBattery is not null)
+            ApplyChargerSummary(_lastChargerBattery);
+        else
+            ChargerSummary = _loc.Get("Devices.Charger.NotChecked");
+
+        RefreshAudioDevices();
+        RefreshCameraStatusLabel();
+
+        if (PhysicalChecklist.Count >= 5)
+        {
+            PhysicalChecklist[0].Label = _loc.Get("Devices.Physical.Check1");
+            PhysicalChecklist[1].Label = _loc.Get("Devices.Physical.Check2");
+            PhysicalChecklist[2].Label = _loc.Get("Devices.Physical.Check3");
+            PhysicalChecklist[3].Label = _loc.Get("Devices.Physical.Check4");
+            PhysicalChecklist[4].Label = _loc.Get("Devices.Physical.Check5");
+        }
+
+        if (IsSequentialRun)
+        {
+            int idx = Array.FindIndex(SequentialOrder, s => s.Equals(ActiveSection, StringComparison.OrdinalIgnoreCase));
+            if (idx >= 0)
+            {
+                SequentialStepLabel = _loc.Format("Devices.SeqStepFmt", idx + 1, SequentialOrder.Length);
+                SequentialNextLabel = idx + 1 < SequentialOrder.Length
+                    ? _loc.Get("Devices.SeqNext")
+                    : _loc.Get("Devices.SeqFinish");
+            }
+        }
+
+        OnPropertyChanged(nameof(LeftClicksDisplay));
+        OnPropertyChanged(nameof(RightClicksDisplay));
+        OnPropertyChanged(nameof(MiddleClicksDisplay));
+        OnPropertyChanged(nameof(WheelEventsDisplay));
     }
 
     [RelayCommand]
@@ -211,9 +320,30 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
         SelectSection("Hub");
     }
 
+    public void StopActiveMedia()
+    {
+        StopCameraPreview();
+        try { _audioService.StopPlayback(); } catch { }
+        if (IsRecordingMic)
+        {
+            try { _audioService.StopMicrophoneRecording(); } catch { }
+            IsRecordingMic = false;
+            MicLevelPercent = 0;
+            MicButtonText = _loc.Get("Devices.Audio.StartRec");
+        }
+    }
+
     [RelayCommand]
     public void SelectSection(string section)
     {
+        if (!string.Equals(ActiveSection, section, StringComparison.OrdinalIgnoreCase))
+        {
+            if (ActiveSection.Equals("Camera", StringComparison.OrdinalIgnoreCase))
+                StopCameraPreview();
+            else if (ActiveSection.Equals("Audio", StringComparison.OrdinalIgnoreCase))
+                StopActiveMedia();
+        }
+
         ActiveSection = section;
         if (section == "Hub")
         {
@@ -225,8 +355,10 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
             int idx = Array.FindIndex(SequentialOrder, s => s.Equals(section, StringComparison.OrdinalIgnoreCase));
             if (idx >= 0)
             {
-                SequentialStepLabel = $"Guided Sequence · Test {idx + 1} of {SequentialOrder.Length}";
-                SequentialNextLabel = idx + 1 < SequentialOrder.Length ? "Next Test →" : "Finish Sequence";
+                SequentialStepLabel = _loc.Format("Devices.SeqStepFmt", idx + 1, SequentialOrder.Length);
+                SequentialNextLabel = idx + 1 < SequentialOrder.Length
+                    ? _loc.Get("Devices.SeqNext")
+                    : _loc.Get("Devices.SeqFinish");
             }
         }
 
@@ -246,6 +378,10 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
         }
         else if (section == "Camera")
         {
+            // Always ask explicit user permission before activating the laptop webcam
+            CameraPermissionState = "Prompt";
+            IsCameraPrivacyBlocked = _cameraCapture.CheckWindowsPrivacyPolicy() == CameraPrivacyStatus.DeniedByWindowsPolicy;
+            RefreshCameraStatusLabel();
             _ = ScanCamerasAsync();
         }
         else if (section == "Charger")
@@ -276,7 +412,7 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
                 if (isDown)
                 {
                     tile.IsTested = true;
-                    LastKeyText = $"Last Key: {tile.Label} ({keyCode})";
+                    LastKeyText = _loc.Format("Devices.Keyboard.LastKeyFmt", tile.Label, keyCode);
                 }
             }
         }
@@ -292,7 +428,7 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
             tile.IsTested = false;
         }
         TestedKeyCount = 0;
-        LastKeyText = "Keyboard reset — press any key to test";
+        LastKeyText = _loc.Get("Devices.Keyboard.ResetMsg");
     }
 
     [RelayCommand]
@@ -301,7 +437,24 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
         var parts = spec.Split('|');
         if (parts.Length < 4) return;
         var st = parts[3].Equals("Pass", StringComparison.OrdinalIgnoreCase) ? TestStatus.Passed : TestStatus.Failed;
-        _store.Upsert(parts[0], parts[1], parts[2], st, st == TestStatus.Passed ? "User verified PASS" : "User marked FAIL");
+        string testId = parts[0].Trim().ToLowerInvariant();
+        string stepKey = $"QuickTest.Step.{testId}";
+        string localizedTitle = _loc.Get(stepKey);
+        if (string.Equals(localizedTitle, stepKey, StringComparison.OrdinalIgnoreCase))
+            localizedTitle = parts[1];
+        _store.Upsert(parts[0], localizedTitle, parts[2], st,
+            st == TestStatus.Passed ? _loc.Get("Devices.UserPass") : _loc.Get("Devices.UserFail"));
+
+        // Immediately return to Devices Hub when user clicks Pass
+        // (On Audio sub-page, Speakers & Mic sit side-by-side so return once both pass)
+        if (st == TestStatus.Passed && ActiveSection != "Hub")
+        {
+            bool isAudioSubTest = testId is "speaker" or "microphone";
+            if (!isAudioSubTest || AudioHubStatus == TestStatus.Passed)
+            {
+                SelectSection("Hub");
+            }
+        }
     }
 
     [RelayCommand]
@@ -319,7 +472,7 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
     public void RefreshAudioDevices()
     {
         var dev = _audioService.GetAudioDevices();
-        AudioSummary = $"Speakers ({dev.OutputDeviceCount}): {dev.PrimaryOutputName}  ·  Mic ({dev.InputDeviceCount}): {dev.PrimaryInputName}";
+        AudioSummary = _loc.Format("Devices.Audio.SummaryFmt", dev.OutputDeviceCount, dev.PrimaryOutputName, dev.InputDeviceCount, dev.PrimaryInputName);
     }
 
     [RelayCommand] private Task PlayLeftSpeakerAsync() => Task.Run(() => _audioService.PlayStereoTest(true, false, 440));
@@ -351,10 +504,169 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public async Task ScanCamerasAsync()
     {
+        IsCameraPrivacyBlocked = _cameraCapture.CheckWindowsPrivacyPolicy() == CameraPrivacyStatus.DeniedByWindowsPolicy;
+
+        var wmiTask = _audioService.EnumerateCamerasAsync();
+        var mfTask = Task.Run(() => _cameraCapture.EnumerateVideoDevices());
+        await Task.WhenAll(wmiTask, mfTask);
+
+        AvailableVideoDevices.Clear();
+        foreach (var dev in mfTask.Result)
+            AvailableVideoDevices.Add(dev);
+        HasMultipleCameras = AvailableVideoDevices.Count > 1;
+        if (_selectedCameraIndex >= AvailableVideoDevices.Count)
+            _selectedCameraIndex = 0;
+
         DetectedCameras.Clear();
-        var cams = await _audioService.EnumerateCamerasAsync();
-        if (cams.Count == 0) DetectedCameras.Add("No camera devices returned (or restricted)");
-        else foreach (var c in cams) DetectedCameras.Add(c);
+        var combined = new List<string>();
+        foreach (var d in AvailableVideoDevices)
+            combined.Add($"{d.Name} (Windows Media Foundation)");
+        foreach (var w in wmiTask.Result)
+        {
+            if (!combined.Any(c => c.Contains(w.Split('(')[0].Trim(), StringComparison.OrdinalIgnoreCase)))
+                combined.Add(w);
+        }
+
+        if (combined.Count == 0)
+            DetectedCameras.Add(_loc.Get("Devices.Camera.None"));
+        else
+            foreach (var c in combined) DetectedCameras.Add(c);
+    }
+
+    [RelayCommand]
+    public async Task AllowAndStartCameraAsync()
+    {
+        CameraPermissionState = "Granted";
+        IsCameraPrivacyBlocked = _cameraCapture.CheckWindowsPrivacyPolicy() == CameraPrivacyStatus.DeniedByWindowsPolicy;
+        if (IsCameraPrivacyBlocked)
+        {
+            IsCameraStreaming = false;
+            CameraStatusText = _loc.Get("Devices.Camera.StatusPrivacyBlocked");
+            return;
+        }
+
+        CameraStatusText = _loc.Get("Devices.Camera.StatusOpening");
+        var res = await _cameraCapture.StartCaptureAsync(_selectedCameraIndex);
+        if (res.Started)
+        {
+            _activeCameraName = res.DeviceName ?? "Webcam";
+            _activeCameraWidth = res.Width;
+            _activeCameraHeight = res.Height;
+            IsCameraStreaming = true;
+            IsCameraPrivacyBlocked = false;
+            CameraStatusText = _loc.Format("Devices.Camera.StatusStreamingFmt", _activeCameraName, _activeCameraWidth, _activeCameraHeight);
+        }
+        else
+        {
+            IsCameraStreaming = false;
+            CameraPreviewFrame = null;
+            if (res.AccessDenied)
+            {
+                IsCameraPrivacyBlocked = true;
+                CameraStatusText = _loc.Get("Devices.Camera.StatusPrivacyBlocked");
+            }
+            else if (AvailableVideoDevices.Count == 0 && (res.ErrorDetail?.Contains("No active webcam", StringComparison.OrdinalIgnoreCase) ?? false))
+            {
+                CameraStatusText = _loc.Get("Devices.Camera.StatusNoDevice");
+            }
+            else
+            {
+                CameraStatusText = _loc.Format("Devices.Camera.StatusErrorFmt", res.ErrorDetail ?? "Unknown error");
+            }
+        }
+    }
+
+    [RelayCommand]
+    public void DenyCameraPermission()
+    {
+        StopCameraPreview();
+        CameraPermissionState = "Denied";
+        CameraStatusText = _loc.Get("Devices.Camera.StatusDeclined");
+    }
+
+    [RelayCommand]
+    public void RequestCameraPermission()
+    {
+        StopCameraPreview();
+        CameraPermissionState = "Prompt";
+        RefreshCameraStatusLabel();
+    }
+
+    [RelayCommand]
+    public void StopCameraPreview()
+    {
+        _cameraCapture.StopCapture();
+        IsCameraStreaming = false;
+        Volatile.Write(ref _latestCameraFrame, null);
+        CameraPreviewFrame = null;
+        if (CameraPermissionState == "Granted")
+            CameraStatusText = _loc.Get("Devices.Camera.StatusStopped");
+    }
+
+    [RelayCommand]
+    public async Task SwitchCameraAsync()
+    {
+        if (AvailableVideoDevices.Count < 2) return;
+        _selectedCameraIndex = (_selectedCameraIndex + 1) % AvailableVideoDevices.Count;
+        await AllowAndStartCameraAsync();
+    }
+
+    [RelayCommand]
+    private void OpenWindowsCameraPrivacy()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("ms-settings:privacy-webcam") { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    [RelayCommand]
+    private void OpenSystemCameraApp()
+    {
+        try
+        {
+            // Release our local Media Foundation handle first so Windows Camera can open the device cleanly
+            StopCameraPreview();
+            Process.Start(new ProcessStartInfo("microsoft.windows.camera:") { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    private void RefreshCameraStatusLabel()
+    {
+        if (IsCameraStreaming && !string.IsNullOrEmpty(_activeCameraName))
+            CameraStatusText = _loc.Format("Devices.Camera.StatusStreamingFmt", _activeCameraName, _activeCameraWidth, _activeCameraHeight);
+        else if (IsCameraPrivacyBlocked)
+            CameraStatusText = _loc.Get("Devices.Camera.StatusPrivacyBlocked");
+        else if (CameraPermissionState == "Denied")
+            CameraStatusText = _loc.Get("Devices.Camera.StatusDeclined");
+        else if (CameraPermissionState == "Prompt")
+            CameraStatusText = _loc.Get("Devices.Camera.StatusAwaiting");
+        else
+            CameraStatusText = _loc.Get("Devices.Camera.StatusStopped");
+    }
+
+    private void RenderCameraFrameOnUiThread(CameraFrameData frame)
+    {
+        try
+        {
+            if (CameraPreviewFrame is null
+                || CameraPreviewFrame.PixelWidth != frame.Width
+                || CameraPreviewFrame.PixelHeight != frame.Height)
+            {
+                CameraPreviewFrame = new WriteableBitmap(frame.Width, frame.Height, 96, 96, PixelFormats.Bgr32, null);
+            }
+
+            CameraPreviewFrame.WritePixels(
+                new Int32Rect(0, 0, frame.Width, frame.Height),
+                frame.Bgr32Pixels,
+                frame.Stride,
+                0);
+        }
+        catch
+        {
+        }
     }
 
     [RelayCommand]
@@ -377,20 +689,27 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
         WifiNetworks.Clear();
         foreach (var n in wifiTask.Result.Networks) WifiNetworks.Add(n);
         var bt = btTask.Result;
-        BluetoothSummary = bt.HasRadio ? $"{bt.RadioName} ({bt.Address})" : "No Bluetooth radio detected";
-        _store.Upsert("connectivity", "USB / Wi-Fi / Bluetooth", "Connectivity", TestStatus.Passed,
-            $"{WifiNetworks.Count} Wi-Fi networks · BT: {BluetoothSummary}");
+        _lastBluetooth = bt;
+        BluetoothSummary = bt.HasRadio ? $"{bt.RadioName} ({bt.Address})" : _loc.Get("Devices.Wireless.NoBt");
+        _store.Upsert("connectivity", _loc.Get("QuickTest.Step.connectivity"), "Connectivity", TestStatus.Passed,
+            _loc.Format("Devices.Wireless.SummaryFmt", WifiNetworks.Count, BluetoothSummary));
     }
 
     [RelayCommand]
     public async Task CheckChargerAsync()
     {
         var b = await _batteryService.GetBatteryInfoAsync();
+        _lastChargerBattery = b;
+        ApplyChargerSummary(b);
+    }
+
+    private void ApplyChargerSummary(BatteryDetails b)
+    {
         ChargerSummary = !b.HasBattery
-            ? "Desktop / Wall Power Only (No Battery)"
+            ? _loc.Get("Devices.Charger.Desktop")
             : b.IsOnAcPower
-                ? $"Charger connected · {b.ChargePercent}% · Charge rate: {b.RateWatts:0.0}W · Voltage: {b.VoltageVolts:0.00}V"
-                : $"Running on battery · {b.ChargePercent}% · Draining: {b.RateWatts:0.0}W (Plug in charger to verify charging)";
+                ? _loc.Format("Devices.Charger.ConnectedFmt", b.ChargePercent, b.RateWatts, b.VoltageVolts)
+                : _loc.Format("Devices.Charger.BatteryFmt", b.ChargePercent, b.RateWatts);
     }
 
     private void InitKeyboardRows()
@@ -469,17 +788,21 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
 
     private void InitPhysicalChecklist()
     {
-        PhysicalChecklist.Add(new ChecklistToggleItem("Hinges open and close smoothly with no looseness or cracking"));
-        PhysicalChecklist.Add(new ChecklistToggleItem("Chassis, corners, and ports have no dents, cracks, or bent pins"));
-        PhysicalChecklist.Add(new ChecklistToggleItem("Bottom cover screws are intact with no stripped heads or missing seals"));
-        PhysicalChecklist.Add(new ChecklistToggleItem("Screen has no severe light bleed, pressure spots, or keyboard marks"));
-        PhysicalChecklist.Add(new ChecklistToggleItem("Cooling fans spin smoothly without rattling, grinding, or buzzing"));
+        PhysicalChecklist.Add(new ChecklistToggleItem(_loc.Get("Devices.Physical.Check1")));
+        PhysicalChecklist.Add(new ChecklistToggleItem(_loc.Get("Devices.Physical.Check2")));
+        PhysicalChecklist.Add(new ChecklistToggleItem(_loc.Get("Devices.Physical.Check3")));
+        PhysicalChecklist.Add(new ChecklistToggleItem(_loc.Get("Devices.Physical.Check4")));
+        PhysicalChecklist.Add(new ChecklistToggleItem(_loc.Get("Devices.Physical.Check5")));
     }
 
     public void Dispose()
     {
+        _loc.LanguageChanged -= RefreshLabels;
         _usbService.UsbTopologyChanged -= _usbTopologyHandler;
         _audioService.MicrophoneLevelMeasured -= _micLevelHandler;
+        _cameraCapture.FrameCaptured -= _cameraFrameHandler;
+        _cameraCapture.CaptureError -= _cameraErrorHandler;
+        _cameraCapture.Dispose();
         _usbService.Dispose();
         _audioService.Dispose();
     }
