@@ -120,4 +120,42 @@ public sealed class AudioCameraLiveTests
         Assert.False(string.IsNullOrWhiteSpace(loopback.Summary));
         Assert.True(staThread.Join(2000), "WPF STA Dispatcher thread did not exit cleanly.");
     }
+
+    [SkippableFact]
+    [Trait("Category", "Hardware")]
+    public async Task WindowsCameraCaptureService_LiveEnumerationAndFrameCapture_WorksAndStopsCleanly()
+    {
+        using var cam = new WindowsCameraCaptureService();
+        var privacy = cam.CheckWindowsPrivacyPolicy();
+        Skip.If(privacy == CameraPrivacyStatus.DeniedByWindowsPolicy, "Windows Camera Privacy policy blocks desktop apps.");
+
+        var devices = cam.EnumerateVideoDevices();
+        Skip.If(devices.Count == 0, "No Windows Media Foundation video capture device present.");
+
+        var firstFrame = new TaskCompletionSource<CameraFrameData>(TaskCreationOptions.RunContinuationsAsynchronously);
+        cam.FrameCaptured += (_, frame) => firstFrame.TrySetResult(frame);
+
+        var startRes = await cam.StartCaptureAsync(0);
+        Skip.If(!startRes.Started, $"Camera could not start on this host: {startRes.ErrorDetail}");
+
+        try
+        {
+            Assert.True(startRes.Width > 0);
+            Assert.True(startRes.Height > 0);
+
+            var completed = await Task.WhenAny(firstFrame.Task, Task.Delay(TimeSpan.FromSeconds(5)));
+            Assert.True(completed == firstFrame.Task, "Timed out waiting for first BGR32 frame from Media Foundation camera.");
+
+            var frame = await firstFrame.Task;
+            Assert.True(frame.Width > 0 && frame.Height > 0);
+            Assert.Equal(frame.Width * 4, frame.Stride);
+            Assert.Equal(frame.Stride * frame.Height, frame.Bgr32Pixels.Length);
+        }
+        finally
+        {
+            cam.StopCapture();
+            cam.StopCapture(); // idempotent
+            Assert.False(cam.IsCapturing);
+        }
+    }
 }

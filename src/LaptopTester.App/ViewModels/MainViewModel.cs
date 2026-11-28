@@ -104,6 +104,9 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     public void Navigate(AppTab tab)
     {
+        if (ActiveTab == AppTab.Devices && tab != AppTab.Devices)
+            Devices.StopActiveMedia();
+
         ActiveTab = tab;
         CurrentViewModel = tab switch
         {

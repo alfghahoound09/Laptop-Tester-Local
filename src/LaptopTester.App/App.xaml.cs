@@ -96,6 +96,11 @@ public partial class App : Application
         await Task.Delay(300);
         await SaveWindowRenderAsync(win, Path.Combine(outDir, "05_devices_hub_dark.png"));
 
+        vm.Devices.SelectSection("Camera");
+        await Task.Delay(350);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "05b_devices_camera_dark.png"));
+        vm.Devices.SelectSection("Hub");
+
         vm.Navigate(AppTab.Report);
         await Task.Delay(300);
         await SaveWindowRenderAsync(win, Path.Combine(outDir, "06_report_dark.png"));
@@ -138,6 +143,11 @@ public partial class App : Application
         vm.Devices.SelectSection("Hub");
         await Task.Delay(250);
         await SaveWindowRenderAsync(win, Path.Combine(outDir, "14_devices_hub_vi.png"));
+
+        vm.Devices.SelectSection("Camera");
+        await Task.Delay(350);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "18_devices_camera_vi.png"));
+        vm.Devices.SelectSection("Hub");
 
         vm.Navigate(AppTab.Report);
         await Task.Delay(250);
@@ -182,6 +192,7 @@ public partial class App : Application
         services.AddSingleton<AntiFakeService>();
         services.AddSingleton<UsbConnectivityService>();
         services.AddSingleton<AudioCameraService>();
+        services.AddSingleton<WindowsCameraCaptureService>();
         services.AddSingleton<BenchmarkThermalService>();
         services.AddSingleton<SystemAuditService>();
         services.AddSingleton<QuickTestEngine>();
