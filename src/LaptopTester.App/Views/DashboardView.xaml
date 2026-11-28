@@ -1,6 +1,7 @@
 <UserControl x:Class="LaptopTester.App.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:LaptopTester.App.Services">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <!-- Page Header -->
@@ -187,7 +188,7 @@
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="28"/>
-                            <ColumnDefinition Width="116"/>
+                            <ColumnDefinition Width="136"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -198,48 +199,48 @@
                         <!-- Row 0: Model -->
                         <Border Grid.Row="0" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
                         <Path Grid.Row="0" Grid.Column="0" Data="{StaticResource IconLaptop}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Row="0" Grid.Column="1" Text="Model" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding [Dashboard.Row.Model], Source={x:Static services:LocProxy.Instance}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
                         <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding ModelText}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,9"/>
 
                         <!-- Row 1: OS -->
                         <Border Grid.Row="1" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
                         <Path Grid.Row="1" Grid.Column="0" Data="{StaticResource IconOs}" Fill="{DynamicResource TextMutedBrush}" Width="13" Height="13" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="Operating System" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding [Dashboard.Row.OS], Source={x:Static services:LocProxy.Instance}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
                         <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding OsText}" FontWeight="Medium" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,9"/>
 
                         <!-- Row 2: CPU -->
                         <Border Grid.Row="2" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
                         <Path Grid.Row="2" Grid.Column="0" Data="{StaticResource IconCpu}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="CPU" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding [Dashboard.Row.CPU], Source={x:Static services:LocProxy.Instance}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
                         <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding CpuText}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,9"/>
 
                         <!-- Row 3: RAM -->
                         <Border Grid.Row="3" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
                         <Path Grid.Row="3" Grid.Column="0" Data="{StaticResource IconRam}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="RAM" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding [Dashboard.Row.RAM], Source={x:Static services:LocProxy.Instance}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
                         <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding RamText}" Style="{StaticResource MonoDataStyle}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,9,0,9"/>
 
                         <!-- Row 4: GPU -->
                         <Border Grid.Row="4" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
                         <Path Grid.Row="4" Grid.Column="0" Data="{StaticResource IconGpu}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Row="4" Grid.Column="1" Text="GPU" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding [Dashboard.Row.GPU], Source={x:Static services:LocProxy.Instance}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
                         <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding GpuText}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,9"/>
 
                         <!-- Row 5: Storage -->
                         <Border Grid.Row="5" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
                         <Path Grid.Row="5" Grid.Column="0" Data="{StaticResource IconStorage}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Row="5" Grid.Column="1" Text="Storage" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding [Dashboard.Row.Storage], Source={x:Static services:LocProxy.Instance}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
                         <TextBlock Grid.Row="5" Grid.Column="2" Text="{Binding StorageText}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,9"/>
 
                         <!-- Row 6: Display -->
                         <Border Grid.Row="6" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
                         <Path Grid.Row="6" Grid.Column="0" Data="{StaticResource IconDisplay}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Row="6" Grid.Column="1" Text="Display" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding [Dashboard.Row.Display], Source={x:Static services:LocProxy.Instance}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
                         <TextBlock Grid.Row="6" Grid.Column="2" Text="{Binding DisplayText}" Style="{StaticResource MonoDataStyle}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,9,0,9"/>
 
                         <!-- Row 7: Battery -->
                         <Path Grid.Row="7" Grid.Column="0" Data="{StaticResource IconBattery}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Row="7" Grid.Column="1" Text="Battery" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,0"/>
+                        <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding [Dashboard.Row.Battery], Source={x:Static services:LocProxy.Instance}}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,0"/>
                         <TextBlock Grid.Row="7" Grid.Column="2" Text="{Binding BatteryText}" FontWeight="SemiBold" FontSize="13" Foreground="{Binding TileBatteryStatus, Converter={StaticResource StatusToBrush}}" TextWrapping="Wrap" Margin="0,9,0,0"/>
                     </Grid>
                 </StackPanel>

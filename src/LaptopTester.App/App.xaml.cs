@@ -30,11 +30,14 @@ public partial class App : Application
         ConfigureServices(services);
         _serviceProvider = services.BuildServiceProvider();
 
+        var loc = _serviceProvider.GetRequiredService<LocalizationService>();
+        LocProxy.Instance.Attach(loc);
+
         var updater = _serviceProvider.GetRequiredService<GitHubUpdateService>();
         var savedPrefs = updater.LoadSettings();
         if (!verifyMode)
         {
-            _serviceProvider.GetRequiredService<LocalizationService>().SetLanguage(savedPrefs.Language);
+            loc.SetLanguage(savedPrefs.Language);
             ThemeManager.ApplyTheme(savedPrefs.ThemeMode);
         }
         else
@@ -114,6 +117,42 @@ public partial class App : Application
         vm.Navigate(AppTab.Dashboard);
         await Task.Delay(300);
         await SaveWindowRenderAsync(win, Path.Combine(outDir, "10_dashboard_light.png"));
+
+        // Verify Vietnamese localization across ALL screens live
+        vm.Settings.SelectedTheme = "Dark";
+        ThemeManager.ApplyTheme("Dark");
+        vm.Settings.SetLanguageCommand.Execute("vi");
+        await Task.Delay(300);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "11_dashboard_vi.png"));
+
+        vm.Navigate(AppTab.QuickTest);
+        await Task.Delay(250);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "12_quicktest_vi.png"));
+
+        vm.Navigate(AppTab.Hardware);
+        vm.Hardware.SelectSubTab("Battery");
+        await Task.Delay(250);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "13_hardware_battery_vi.png"));
+
+        vm.Navigate(AppTab.Devices);
+        vm.Devices.SelectSection("Hub");
+        await Task.Delay(250);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "14_devices_hub_vi.png"));
+
+        vm.Navigate(AppTab.Report);
+        await Task.Delay(250);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "15_report_vi.png"));
+
+        vm.Navigate(AppTab.History);
+        await Task.Delay(250);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "16_history_vi.png"));
+
+        vm.Navigate(AppTab.Settings);
+        await Task.Delay(250);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "17_settings_vi.png"));
+
+        // Restore English preference so verify run does not mutate user's saved language
+        vm.Settings.SetLanguageCommand.Execute("en");
     }
 
     private static async Task SaveWindowRenderAsync(Window win, string path)

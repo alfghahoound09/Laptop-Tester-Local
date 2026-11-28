@@ -36,6 +36,24 @@ public sealed class LocalizationTests
     }
 
     [Fact]
+    public void EnglishAndVietnameseTables_HaveCompleteKeyParityAndNonEmptyCopy()
+    {
+        var enKeys = LocalizationService.AllKeys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToArray();
+        var viKeys = LocalizationService.AllVietnameseKeys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToArray();
+
+        Assert.Equal(enKeys, viKeys);
+
+        var loc = new LocalizationService();
+        loc.SetLanguage("vi");
+        foreach (string key in viKeys)
+        {
+            string val = loc.Get(key);
+            Assert.False(string.IsNullOrWhiteSpace(val), $"Missing Vietnamese text for key '{key}'");
+            Assert.NotEqual(key, val);
+        }
+    }
+
+    [Fact]
     public void AllKeys_HaveNonEmptyEnglishCopyWithoutLanguageSetting()
     {
         var loc = new LocalizationService();

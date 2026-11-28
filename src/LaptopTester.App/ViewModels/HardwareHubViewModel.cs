@@ -11,11 +11,11 @@ public partial class ChecklistToggleItem : ObservableObject
 {
     public ChecklistToggleItem(string label, bool isChecked = false)
     {
-        Label = label;
+        _label = label;
         _isChecked = isChecked;
     }
 
-    public string Label { get; }
+    [ObservableProperty] private string _label;
     [ObservableProperty] private bool _isChecked;
 }
 
@@ -85,7 +85,7 @@ public partial class HardwareHubViewModel : ObservableObject
             if (string.IsNullOrWhiteSpace(raw)
                 || raw.Contains("EC N/R", StringComparison.OrdinalIgnoreCase)
                 || raw.Contains("N/R", StringComparison.OrdinalIgnoreCase))
-                return "Not reported";
+                return _loc.Get("Common.NotReported");
             return raw;
         }
     }
@@ -101,9 +101,15 @@ public partial class HardwareHubViewModel : ObservableObject
     public ObservableCollection<StartupEntryDetails> StartupEntries { get; } = new();
 
     // Thermal & CPU/RAM Benchmark
-    [ObservableProperty] private TemperatureSnapshot? _thermal;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CpuPackageDisplay))]
+    private TemperatureSnapshot? _thermal;
     [ObservableProperty] private BenchmarkReport? _benchmark;
     [ObservableProperty] private string _benchmarkStatus = "";
+
+    public string CpuPackageDisplay => Thermal?.CpuPackageC is { } c
+        ? $"CPU: {c:0.#} °C"
+        : _loc.Get("Common.AdminRequired");
 
     public HardwareHubViewModel(
         HardwareService hardwareService,
@@ -124,10 +130,10 @@ public partial class HardwareHubViewModel : ObservableObject
         _store = store;
         _loc = loc;
 
-        BatteryChecklist.Add(new ChecklistToggleItem("Set Windows power mode to 'Balanced'"));
-        BatteryChecklist.Add(new ChecklistToggleItem("Unplug the charger to measure real battery drain"));
-        BatteryChecklist.Add(new ChecklistToggleItem("Close heavy background apps or games before starting"));
-        BatteryChecklist.Add(new ChecklistToggleItem("Keep Wi-Fi connected for normal everyday load"));
+        BatteryChecklist.Add(new ChecklistToggleItem(_loc.Get("Battery.Check1")));
+        BatteryChecklist.Add(new ChecklistToggleItem(_loc.Get("Battery.Check2")));
+        BatteryChecklist.Add(new ChecklistToggleItem(_loc.Get("Battery.Check3")));
+        BatteryChecklist.Add(new ChecklistToggleItem(_loc.Get("Battery.Check4")));
 
         _loc.LanguageChanged += RefreshLabels;
         RefreshLabels();
@@ -140,18 +146,57 @@ public partial class HardwareHubViewModel : ObservableObject
         TabAntiFakeLabel = _loc.Get("Dashboard.Tile.AntiFake");
         TabBatteryLabel = _loc.Get("Dashboard.Tile.Battery");
         TabThermalLabel = _loc.Get("Dashboard.Tile.Benchmark");
-        TabStorageAuditLabel = "Storage & Drivers";
+        TabStorageAuditLabel = _loc.Get("Hardware.Tab.StorageDrivers");
         StressButtonText = IsStressRunning ? _loc.Get("Battery.StressStop") : _loc.Get("Battery.StressStart");
 
-        if (AntiFakeReport is null)
-            AntiFakeBannerText = "Click 'Run Genuine Spec Check' to verify your parts against Windows and BIOS firmware.";
+        if (BatteryChecklist.Count >= 4)
+        {
+            BatteryChecklist[0].Label = _loc.Get("Battery.Check1");
+            BatteryChecklist[1].Label = _loc.Get("Battery.Check2");
+            BatteryChecklist[2].Label = _loc.Get("Battery.Check3");
+            BatteryChecklist[3].Label = _loc.Get("Battery.Check4");
+        }
+
+        if (HardwareReport is not null)
+            StatusBanner = _loc.Format("Hardware.ScannedAtFmt", HardwareReport.Summary.Model, HardwareReport.ScannedAt.ToString("HH:mm:ss"));
+
+        AntiFakeBannerText = AntiFakeReport is null
+            ? _loc.Get("AntiFake.DefaultBanner")
+            : AntiFakeReport.IsClean
+                ? _loc.Get("AntiFake.Clean")
+                : $"{_loc.Get("AntiFake.Warning")} ({AntiFakeReport.OverallRisk})";
+
         if (!IsStressRunning && StressProgressPercent == 0)
-            StressStatusText = "Ready to run a 30-second battery drain stress test";
-        if (string.IsNullOrEmpty(StorageBenchResult))
-            StorageBenchResult = "Storage speed test has not been run yet";
+            StressStatusText = _loc.Get("Battery.DrainReady");
+        if (string.IsNullOrEmpty(StorageBenchResult) || StorageBenchResult.StartsWith("Storage speed", StringComparison.Ordinal) || StorageBenchResult.StartsWith("Chưa chạy", StringComparison.Ordinal))
+            StorageBenchResult = _loc.Get("StorageAudit.DefaultStatus");
         if (Benchmark is null)
-            BenchmarkStatus = "Click 'Run Benchmark' to test CPU, RAM, and drive speed";
+            BenchmarkStatus = _loc.Get("Benchmark.DefaultStatus");
+        else
+            BenchmarkStatus = _loc.Format("Benchmark.CompletedFmt", Benchmark.OverallTier);
+
+        OnPropertyChanged(nameof(BatteryCycleFriendlyDisplay));
+        OnPropertyChanged(nameof(CpuPackageDisplay));
+
+        // Re-localize active in-session store summaries if scans already ran in another language
+        if (AntiFakeReport is not null && _store.Get("hardware") is { } hwExisting)
+        {
+            _store.Upsert("hardware", _loc.Get("QuickTest.Step.hardware"), hwExisting.Category, hwExisting.Status, AntiFakeBannerText);
+        }
+        if (Battery is not null && _store.Get("battery") is { } batExisting)
+        {
+            _store.Upsert("battery", _loc.Get("QuickTest.Step.battery"), batExisting.Category, batExisting.Status, FormatBatteryStoreSummary(Battery));
+        }
+        if (Benchmark is not null && _store.Get("benchmark") is { } benchExisting)
+        {
+            _store.Upsert("benchmark", _loc.Get("QuickTest.Step.benchmark"), benchExisting.Category, benchExisting.Status,
+                _loc.Format("Benchmark.ScoreSummaryFmt", Benchmark.CpuMultiScore, Benchmark.OverallTier));
+        }
     }
+
+    private string FormatBatteryStoreSummary(BatteryDetails bat) => bat.HasBattery
+        ? _loc.Format("Battery.SummaryFmt", bat.HealthPercent, BatteryCycleFriendlyDisplay, bat.FullChargedCapacityMwh, bat.DesignedCapacityMwh)
+        : _loc.Get("Battery.NoInternal");
 
     [RelayCommand]
     public void SelectSubTab(string subTab) => ActiveSubTab = subTab;
@@ -173,7 +218,7 @@ public partial class HardwareHubViewModel : ObservableObject
             Displays.Clear();
             foreach (var disp in r.Displays) Displays.Add(disp);
             Battery = r.Battery;
-            StatusBanner = $"Scanned {r.Summary.Model} at {r.ScannedAt:HH:mm:ss}";
+            StatusBanner = _loc.Format("Hardware.ScannedAtFmt", r.Summary.Model, r.ScannedAt.ToString("HH:mm:ss"));
         }
         finally { IsBusy = false; }
     }
@@ -196,7 +241,7 @@ public partial class HardwareHubViewModel : ObservableObject
             Indicators.Clear();
             foreach (var ind in r.Indicators) Indicators.Add(ind);
 
-            _store.Upsert("hardware", "Hardware & Authenticity Check", "Core",
+            _store.Upsert("hardware", _loc.Get("QuickTest.Step.hardware"), "Core",
                 r.IsClean ? TestStatus.Passed : (r.OverallRisk == SpoofingRisk.High ? TestStatus.Failed : TestStatus.Warning),
                 AntiFakeBannerText);
         }
@@ -217,12 +262,11 @@ public partial class HardwareHubViewModel : ObservableObject
                     : Battery.HealthPercent is > 0 and < 75
                         ? TestStatus.Warning
                         : TestStatus.Passed;
-                _store.Upsert("battery", "Battery Health & Real Capacity", "Power", st,
-                    $"Health {Battery.HealthPercent:F0}% · Cycles: {BatteryCycleFriendlyDisplay} · {Battery.FullChargedCapacityMwh}/{Battery.DesignedCapacityMwh} mWh");
+                _store.Upsert("battery", _loc.Get("QuickTest.Step.battery"), "Power", st, FormatBatteryStoreSummary(Battery));
             }
             else
             {
-                _store.Upsert("battery", "Battery Health & Real Capacity", "Power", TestStatus.Passed, "No internal battery / AC Desktop");
+                _store.Upsert("battery", _loc.Get("QuickTest.Step.battery"), "Power", TestStatus.Passed, _loc.Get("Battery.NoInternal"));
             }
         }
         finally { IsBusy = false; }
@@ -250,11 +294,11 @@ public partial class HardwareHubViewModel : ObservableObject
             });
             await _batteryService.RunStressTestAsync(30, progress, _stressCts.Token);
             await CheckBatteryAsync();
-            StressStatusText = "Completed 30-second battery drain test";
+            StressStatusText = _loc.Get("Battery.DrainDone");
         }
         catch (OperationCanceledException)
         {
-            StressStatusText = "Battery drain test stopped early";
+            StressStatusText = _loc.Get("Battery.DrainStopped");
         }
         finally
         {
@@ -269,16 +313,16 @@ public partial class HardwareHubViewModel : ObservableObject
     public async Task RunStorageSpeedTestAsync()
     {
         IsBusy = true;
-        StorageBenchResult = "Testing 128 MB sequential read and write speed...";
+        StorageBenchResult = _loc.Get("StorageAudit.Testing");
         try
         {
             var (read, write) = await _storageService.RunSpeedTestAsync(sizeMb: 128);
-            StorageBenchResult = $"Sequential Read: {read:0.0} MB/s  ·  Write: {write:0.0} MB/s";
-            _store.Upsert("storage", "Storage & Drive Health (SMART)", "Storage", TestStatus.Passed, StorageBenchResult);
+            StorageBenchResult = _loc.Format("StorageAudit.SpeedResultFmt", read, write);
+            _store.Upsert("storage", _loc.Get("QuickTest.Step.storage"), "Storage", TestStatus.Passed, StorageBenchResult);
         }
         catch (Exception ex)
         {
-            StorageBenchResult = $"Benchmark error: {ex.Message}";
+            StorageBenchResult = _loc.Format("StorageAudit.ErrorFmt", ex.Message);
         }
         finally { IsBusy = false; }
     }
@@ -314,10 +358,10 @@ public partial class HardwareHubViewModel : ObservableObject
         {
             var progress = new Progress<string>(msg => BenchmarkStatus = msg);
             Benchmark = await _benchService.RunBenchmarkAsync(includeDisk: true, progress);
-            BenchmarkStatus = $"Completed · {Benchmark.OverallTier}";
+            BenchmarkStatus = _loc.Format("Benchmark.CompletedFmt", Benchmark.OverallTier);
             Thermal = await _benchService.CaptureThermalSnapshotAsync();
-            _store.Upsert("benchmark", "Speed Benchmark", "Core", TestStatus.Passed,
-                $"{Benchmark.CpuMultiScore:N0} pts · {Benchmark.OverallTier}");
+            _store.Upsert("benchmark", _loc.Get("QuickTest.Step.benchmark"), "Core", TestStatus.Passed,
+                _loc.Format("Benchmark.ScoreSummaryFmt", Benchmark.CpuMultiScore, Benchmark.OverallTier));
         }
         finally { IsBusy = false; }
     }

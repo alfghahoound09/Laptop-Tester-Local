@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:LaptopTester.App.ViewModels"
         xmlns:views="clr-namespace:LaptopTester.App.Views"
+        xmlns:services="clr-namespace:LaptopTester.App.Services"
         Title="LaptopTester"
         Icon="pack://application:,,,/Assets/LaptopTester.ico"
         Width="1380" Height="840"
@@ -69,7 +70,7 @@
                             Background="Transparent" BorderThickness="0"
                             Width="32" Height="30" MinHeight="30" Padding="0" Margin="0,0,4,0"
                             WindowChrome.IsHitTestVisibleInChrome="True"
-                            ToolTip="Back"
+                            ToolTip="{Binding [Chrome.Back], Source={x:Static services:LocProxy.Instance}}"
                             AutomationProperties.Name="Back">
                         <Path Data="{StaticResource IconBack}" Fill="{DynamicResource TextPrimaryBrush}" Width="13" Height="13" Stretch="Uniform"/>
                     </Button>
@@ -79,7 +80,7 @@
                             Background="Transparent" BorderThickness="0"
                             Width="34" Height="30" MinHeight="30" Padding="0" Margin="0,0,8,0"
                             WindowChrome.IsHitTestVisibleInChrome="True"
-                            ToolTip="Toggle Sidebar"
+                            ToolTip="{Binding [Chrome.ToggleSidebar], Source={x:Static services:LocProxy.Instance}}"
                             AutomationProperties.Name="Toggle Sidebar">
                         <Path Data="{StaticResource IconMenu}" Fill="{DynamicResource TextSecondaryBrush}" Width="14" Height="14" Stretch="Uniform"/>
                     </Button>
@@ -106,7 +107,7 @@
                             Style="{StaticResource PrimaryButtonStyle}"
                             Height="26" MinHeight="26" Padding="10,2" Margin="0,0,8,0"
                             WindowChrome.IsHitTestVisibleInChrome="True"
-                            ToolTip="Open Settings to review and install the latest update">
+                            ToolTip="{Binding [Chrome.UpdateTooltip], Source={x:Static services:LocProxy.Instance}}">
                         <TextBlock Text="{Binding AvailableUpdateLabel}" FontSize="11" FontWeight="SemiBold"/>
                     </Button>
 
@@ -118,7 +119,7 @@
                     <Button Style="{StaticResource WindowCaptionButtonStyle}"
                             Click="MinimizeButton_Click"
                             WindowChrome.IsHitTestVisibleInChrome="True"
-                            ToolTip="Minimize"
+                            ToolTip="{Binding [Chrome.Minimize], Source={x:Static services:LocProxy.Instance}}"
                             AutomationProperties.Name="Minimize">
                         <Path Data="M0,5 H10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" Width="10" Height="10" SnapsToDevicePixels="True"/>
                     </Button>
@@ -126,7 +127,7 @@
                     <Button Style="{StaticResource WindowCaptionButtonStyle}"
                             Click="MaximizeRestoreButton_Click"
                             WindowChrome.IsHitTestVisibleInChrome="True"
-                            ToolTip="Maximize / Restore"
+                            ToolTip="{Binding [Chrome.Maximize], Source={x:Static services:LocProxy.Instance}}"
                             AutomationProperties.Name="Maximize">
                         <Grid Width="10" Height="10">
                             <Path x:Name="MaximizeGlyph" Data="M0.5,0.5 H9.5 V9.5 H0.5 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.1" SnapsToDevicePixels="True"/>
@@ -137,7 +138,7 @@
                     <Button Style="{StaticResource WindowCloseButtonStyle}"
                             Click="CloseButton_Click"
                             WindowChrome.IsHitTestVisibleInChrome="True"
-                            ToolTip="Close"
+                            ToolTip="{Binding [Chrome.Close], Source={x:Static services:LocProxy.Instance}}"
                             AutomationProperties.Name="Close">
                         <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" Width="10" Height="10" SnapsToDevicePixels="True"/>
                     </Button>

@@ -22,38 +22,38 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string _titleText = "";
     [ObservableProperty] private string _subtitleText = "";
     [ObservableProperty] private string _tileHardware = "";
-    [ObservableProperty] private string _tileHardwareSub = "Scanning hardware...";
+    [ObservableProperty] private string _tileHardwareSub = "";
     [ObservableProperty] private TestStatus _tileHardwareStatus = TestStatus.Pending;
 
     [ObservableProperty] private string _tileBattery = "";
-    [ObservableProperty] private string _tileBatterySub = "Checking battery...";
+    [ObservableProperty] private string _tileBatterySub = "";
     [ObservableProperty] private TestStatus _tileBatteryStatus = TestStatus.Pending;
 
     [ObservableProperty] private string _tileAntiFake = "";
-    [ObservableProperty] private string _tileAntiFakeSub = "Not checked yet";
+    [ObservableProperty] private string _tileAntiFakeSub = "";
     [ObservableProperty] private TestStatus _tileAntiFakeStatus = TestStatus.Pending;
 
     [ObservableProperty] private string _tileBenchmark = "";
-    [ObservableProperty] private string _tileBenchmarkSub = "Not tested yet";
+    [ObservableProperty] private string _tileBenchmarkSub = "";
     [ObservableProperty] private TestStatus _tileBenchmarkStatus = TestStatus.Pending;
 
     [ObservableProperty] private string _systemInfoHeader = "";
     [ObservableProperty] private string _rescanLabel = "";
-    [ObservableProperty] private string _copySpecsLabel = "Copy Specs";
+    [ObservableProperty] private string _copySpecsLabel = "";
     [ObservableProperty] private bool _isSpecsCopied;
-    [ObservableProperty] private string _quickCheckCtaLabel = "Start Quick Check (3 min)";
+    [ObservableProperty] private string _quickCheckCtaLabel = "";
     [ObservableProperty] private string _vmNotice = "";
 
     // Hero Health / Progress Ring
     [ObservableProperty] private double _heroRingPercent;
-    [ObservableProperty] private string _heroRingPrimaryText = "0/10";
-    [ObservableProperty] private string _heroRingCaption = "Not Tested";
-    [ObservableProperty] private string _heroHeadline = "Not Tested Yet";
-    [ObservableProperty] private string _heroDescription = "Run a guided 10-step inspection covering genuine specs, storage health, battery wear, screen, audio, and keyboard.";
+    [ObservableProperty] private string _heroRingPrimaryText = "—";
+    [ObservableProperty] private string _heroRingCaption = "";
+    [ObservableProperty] private string _heroHeadline = "";
+    [ObservableProperty] private string _heroDescription = "";
     [ObservableProperty] private TestStatus _heroRingStatus = TestStatus.Pending;
 
     // System Specifications Table
-    [ObservableProperty] private string _modelText = "Scanning...";
+    [ObservableProperty] private string _modelText = "";
     [ObservableProperty] private string _osText = "—";
     [ObservableProperty] private string _cpuText = "—";
     [ObservableProperty] private string _ramText = "—";
@@ -84,52 +84,7 @@ public partial class DashboardViewModel : ObservableObject
         {
             var report = await _hardwareService.ScanHardwareAsync();
             _lastReport = report;
-            var s = report.Summary;
-
-            ModelText = string.IsNullOrWhiteSpace($"{s.Manufacturer} {s.Model}".Trim())
-                ? "Unknown Laptop"
-                : $"{s.Manufacturer} {s.Model}".Trim();
-            OsText = $"{s.OsName} (Build {s.OsBuild})";
-            CpuText = $"{s.CpuName} ({s.PhysicalCores}C/{s.LogicalProcessors}T)";
-            RamText = s.RamSummary;
-            GpuText = s.GpuSummary;
-            StorageText = s.StorageSummary;
-            DisplayText = s.DisplaySummary;
-            BatteryText = FormatFriendlyBatterySummary(report.Battery, s.BatterySummary);
-            VmNotice = s.IsVirtualMachine ? "Virtual Machine detected" : "";
-
-            // Live Quick Card 1: Hardware
-            string shortCpu = ShortenCpuName(s.CpuName);
-            TileHardwareSub = $"{shortCpu} · {s.RamSummary}";
-            TileHardwareStatus = TestStatus.Passed;
-
-            // Live Quick Card 2: Battery (StatusWarn < 75%, StatusFail < 40%, StatusPass >= 75%)
-            var bat = report.Battery;
-            if (!bat.HasBattery)
-            {
-                TileBatterySub = "AC Power Only";
-                TileBatteryStatus = TestStatus.Pending;
-            }
-            else if (bat.HealthPercent <= 0)
-            {
-                TileBatterySub = $"{bat.ChargePercent}% · Capacity unknown";
-                TileBatteryStatus = TestStatus.Pending;
-            }
-            else if (bat.HealthPercent < 40)
-            {
-                TileBatterySub = $"{bat.HealthPercent:F0}% — Critical Wear";
-                TileBatteryStatus = TestStatus.Failed;
-            }
-            else if (bat.HealthPercent < 75)
-            {
-                TileBatterySub = $"{bat.HealthPercent:F0}% — Needs Attention";
-                TileBatteryStatus = TestStatus.Warning;
-            }
-            else
-            {
-                TileBatterySub = $"{bat.HealthPercent:F0}% — Healthy";
-                TileBatteryStatus = TestStatus.Passed;
-            }
+            ApplyHardwareReport(report);
         }
         catch (Exception ex)
         {
@@ -142,18 +97,68 @@ public partial class DashboardViewModel : ObservableObject
         }
     }
 
+    private void ApplyHardwareReport(HardwareReport report)
+    {
+        var s = report.Summary;
+
+        ModelText = string.IsNullOrWhiteSpace($"{s.Manufacturer} {s.Model}".Trim())
+            ? "Unknown Laptop"
+            : $"{s.Manufacturer} {s.Model}".Trim();
+        OsText = $"{s.OsName} (Build {s.OsBuild})";
+        CpuText = $"{s.CpuName} ({s.PhysicalCores}C/{s.LogicalProcessors}T)";
+        RamText = s.RamSummary;
+        GpuText = s.GpuSummary;
+        StorageText = s.StorageSummary;
+        DisplayText = s.DisplaySummary;
+        BatteryText = FormatFriendlyBatterySummary(report.Battery);
+        VmNotice = s.IsVirtualMachine ? _loc.Get("Dashboard.VmDetected") : "";
+
+        // Live Quick Card 1: Hardware
+        string shortCpu = ShortenCpuName(s.CpuName);
+        TileHardwareSub = $"{shortCpu} · {s.RamSummary}";
+        TileHardwareStatus = TestStatus.Passed;
+
+        // Live Quick Card 2: Battery (StatusWarn < 75%, StatusFail < 40%, StatusPass >= 75%)
+        var bat = report.Battery;
+        if (!bat.HasBattery)
+        {
+            TileBatterySub = _loc.Get("Dashboard.BatteryAcOnly");
+            TileBatteryStatus = TestStatus.Pending;
+        }
+        else if (bat.HealthPercent <= 0)
+        {
+            TileBatterySub = _loc.Format("Dashboard.BatteryUnknown", bat.ChargePercent);
+            TileBatteryStatus = TestStatus.Pending;
+        }
+        else if (bat.HealthPercent < 40)
+        {
+            TileBatterySub = _loc.Format("Dashboard.BatteryCritical", bat.HealthPercent);
+            TileBatteryStatus = TestStatus.Failed;
+        }
+        else if (bat.HealthPercent < 75)
+        {
+            TileBatterySub = _loc.Format("Dashboard.BatteryNeedsAttention", bat.HealthPercent);
+            TileBatteryStatus = TestStatus.Warning;
+        }
+        else
+        {
+            TileBatterySub = _loc.Format("Dashboard.BatteryHealthy", bat.HealthPercent);
+            TileBatteryStatus = TestStatus.Passed;
+        }
+    }
+
     [RelayCommand]
     private async Task CopySpecsAsync()
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"Model:   {ModelText}");
-        sb.AppendLine($"OS:      {OsText}");
-        sb.AppendLine($"CPU:     {CpuText}");
-        sb.AppendLine($"RAM:     {RamText}");
-        sb.AppendLine($"GPU:     {GpuText}");
-        sb.AppendLine($"Storage: {StorageText}");
-        sb.AppendLine($"Display: {DisplayText}");
-        sb.AppendLine($"Battery: {BatteryText}");
+        sb.AppendLine($"{_loc.Get("Dashboard.Row.Model")}: {ModelText}");
+        sb.AppendLine($"{_loc.Get("Dashboard.Row.OS")}: {OsText}");
+        sb.AppendLine($"{_loc.Get("Dashboard.Row.CPU")}: {CpuText}");
+        sb.AppendLine($"{_loc.Get("Dashboard.Row.RAM")}: {RamText}");
+        sb.AppendLine($"{_loc.Get("Dashboard.Row.GPU")}: {GpuText}");
+        sb.AppendLine($"{_loc.Get("Dashboard.Row.Storage")}: {StorageText}");
+        sb.AppendLine($"{_loc.Get("Dashboard.Row.Display")}: {DisplayText}");
+        sb.AppendLine($"{_loc.Get("Dashboard.Row.Battery")}: {BatteryText}");
 
         try
         {
@@ -163,7 +168,7 @@ public partial class DashboardViewModel : ObservableObject
         catch { }
 
         IsSpecsCopied = true;
-        CopySpecsLabel = "Copied!";
+        CopySpecsLabel = _loc.Get("Dashboard.Copied");
         await Task.Delay(2000);
         IsSpecsCopied = false;
         CopySpecsLabel = _loc.Get("Dashboard.CopySpecs");
@@ -181,17 +186,19 @@ public partial class DashboardViewModel : ObservableObject
         var hwEntry = _store.Get("hardware");
         if (hwEntry is null || hwEntry.Status == TestStatus.Pending)
         {
-            TileAntiFakeSub = "Not checked yet";
+            TileAntiFakeSub = _loc.Get("Dashboard.NotCheckedYet");
             TileAntiFakeStatus = TestStatus.Pending;
         }
         else if (hwEntry.Status == TestStatus.Passed)
         {
-            TileAntiFakeSub = "Verified Genuine";
+            TileAntiFakeSub = _loc.Get("Dashboard.VerifiedGenuine");
             TileAntiFakeStatus = TestStatus.Passed;
         }
         else
         {
-            TileAntiFakeSub = hwEntry.Status == TestStatus.Failed ? "Mismatch Flagged" : "Review Recommended";
+            TileAntiFakeSub = hwEntry.Status == TestStatus.Failed
+                ? _loc.Get("Dashboard.MismatchFlagged")
+                : _loc.Get("Dashboard.ReviewRecommended");
             TileAntiFakeStatus = hwEntry.Status;
         }
 
@@ -199,7 +206,7 @@ public partial class DashboardViewModel : ObservableObject
         var benchEntry = _store.Get("benchmark");
         if (benchEntry is null || benchEntry.Status == TestStatus.Pending)
         {
-            TileBenchmarkSub = "Not tested yet";
+            TileBenchmarkSub = _loc.Get("Dashboard.NotTestedYet");
             TileBenchmarkStatus = TestStatus.Pending;
         }
         else
@@ -208,7 +215,6 @@ public partial class DashboardViewModel : ObservableObject
             TileBenchmarkStatus = benchEntry.Status;
         }
 
-        // Count completed standard Quick Test steps (10 steps total)
         int totalSteps = QuickTestEngine.StandardSteps.Count;
         int completedSteps = 0;
         bool hasCriticalFail = false;
@@ -228,22 +234,22 @@ public partial class DashboardViewModel : ObservableObject
         {
             HeroRingPercent = 0;
             HeroRingPrimaryText = "—";
-            HeroRingCaption = "Not Tested";
+            HeroRingCaption = _loc.Get("Dashboard.HeroNotTestedCaption");
             HeroHeadline = _loc.Get("Verdict.NotTested");
-            HeroDescription = "Run a guided 10-step check for genuine hardware, drive health, battery wear, display, audio, and keyboard.";
+            HeroDescription = _loc.Get("Dashboard.HeroNotTestedDesc");
             HeroRingStatus = TestStatus.Pending;
         }
         else if (completedSteps < totalSteps)
         {
             HeroRingPercent = completedSteps * 100.0 / totalSteps;
             HeroRingPrimaryText = $"{completedSteps}/{totalSteps}";
-            HeroRingCaption = "In Progress";
+            HeroRingCaption = _loc.Get("Dashboard.HeroInProgressCaption");
             HeroHeadline = hasCriticalFail
-                ? $"In Progress ({completedSteps}/{totalSteps}) — Issue Flagged"
-                : $"In Progress ({completedSteps}/{totalSteps})";
+                ? _loc.Format("Dashboard.HeroInProgressIssueTitle", completedSteps, totalSteps)
+                : _loc.Format("Dashboard.HeroInProgressTitle", completedSteps, totalSteps);
             HeroDescription = hasCriticalFail
-                ? "A critical hardware, drive, or display fault was flagged. Open Quick Test to review or finish remaining steps."
-                : $"Complete the remaining {totalSteps - completedSteps} step(s) in Quick Test to calculate the final /100 health score.";
+                ? _loc.Get("Dashboard.HeroInProgressIssueDesc")
+                : _loc.Format("Dashboard.HeroInProgressDesc", totalSteps - completedSteps);
             HeroRingStatus = hasCriticalFail ? TestStatus.Failed : TestStatus.Running;
         }
         else
@@ -259,8 +265,8 @@ public partial class DashboardViewModel : ObservableObject
                 _ => _loc.Get("Verdict.DoNotBuy")
             };
             HeroDescription = deductions.Count == 0
-                ? "All 10 diagnostic checks passed cleanly with no deductions."
-                : $"{deductions.Count} item(s) flagged across 10 checks. Open Report (F5) to inspect details and export.";
+                ? _loc.Get("Dashboard.HeroAllPassedDesc")
+                : _loc.Format("Dashboard.HeroCompletedWithIssuesDesc", deductions.Count);
             HeroRingStatus = verdict switch
             {
                 VerdictBand.Good => TestStatus.Passed,
@@ -270,16 +276,18 @@ public partial class DashboardViewModel : ObservableObject
         }
     }
 
-    private static string FormatFriendlyBatterySummary(BatteryDetails bat, string fallback)
+    private string FormatFriendlyBatterySummary(BatteryDetails bat)
     {
-        if (!bat.HasBattery) return "AC Power Only (No Battery)";
-        string powerState = bat.IsOnAcPower ? "AC Plugged" : "On Battery";
-        string health = bat.HealthPercent > 0 ? $"Health {bat.HealthPercent:F0}%" : "Health N/A";
+        if (!bat.HasBattery) return _loc.Get("Dashboard.BatteryAcOnlyFull");
+        string powerState = bat.IsOnAcPower ? _loc.Get("Dashboard.AcPlugged") : _loc.Get("Dashboard.OnBattery");
+        string health = bat.HealthPercent > 0
+            ? _loc.Format("Dashboard.HealthFmt", bat.HealthPercent)
+            : _loc.Get("Dashboard.HealthNa");
         bool hasValidCycles = !string.IsNullOrWhiteSpace(bat.CycleDisplay)
             && !bat.CycleDisplay.Contains("EC N/R", StringComparison.OrdinalIgnoreCase)
             && !bat.CycleDisplay.Contains("N/R", StringComparison.OrdinalIgnoreCase);
         return hasValidCycles
-            ? $"{bat.ChargePercent}% ({powerState}) · {health} · Cycles {bat.CycleDisplay}"
+            ? $"{bat.ChargePercent}% ({powerState}) · {health} · {_loc.Format("Dashboard.CyclesFmt", bat.CycleDisplay)}"
             : $"{bat.ChargePercent}% ({powerState}) · {health}";
     }
 
@@ -310,9 +318,20 @@ public partial class DashboardViewModel : ObservableObject
         TileBenchmark = _loc.Get("Dashboard.Tile.Benchmark");
         SystemInfoHeader = _loc.Get("Dashboard.SystemInfo");
         RescanLabel = _loc.Get("Dashboard.Rescan");
-        if (!IsSpecsCopied)
-            CopySpecsLabel = _loc.Get("Dashboard.CopySpecs");
+        CopySpecsLabel = IsSpecsCopied ? _loc.Get("Dashboard.Copied") : _loc.Get("Dashboard.CopySpecs");
         QuickCheckCtaLabel = _loc.Get("Dashboard.StartQuickCheck");
+
+        if (_lastReport is not null)
+        {
+            ApplyHardwareReport(_lastReport);
+        }
+        else
+        {
+            ModelText = _loc.Get("Dashboard.Scanning");
+            TileHardwareSub = _loc.Get("Dashboard.Scanning");
+            TileBatterySub = _loc.Get("Dashboard.CheckingBattery");
+        }
+
         RefreshFromStore();
     }
 }

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using LaptopTester.App.Services;
 using LaptopTester.Core.Models;
 
 namespace LaptopTester.App.Views;
@@ -36,7 +37,7 @@ public partial class FullScreenTestWindow : Window
         if (_mode == "Gradient")
         {
             RootGrid.Background = new LinearGradientBrush(Colors.Black, Colors.White, 0);
-            HintText.Text = "Gradient Ramp Test · Press Esc to close";
+            HintText.Text = LocProxy.Instance["Devices.Display.FullScreenGradient"];
             return;
         }
         if (_mode == "Grid")
@@ -55,15 +56,15 @@ public partial class FullScreenTestWindow : Window
                 Viewport = new Rect(0, 0, 40, 40),
                 ViewportUnits = BrushMappingMode.Absolute
             };
-            HintText.Text = "Pixel Alignment Grid · Press Esc to close";
+            HintText.Text = LocProxy.Instance["Devices.Display.FullScreenGrid"];
             return;
         }
 
         var (name, color) = SolidColors[_stepIndex % SolidColors.Length];
         RootGrid.Background = new SolidColorBrush(color);
         HintText.Text = _expressConfirmMode
-            ? $"{name}  ·  Space / Click = Next  ·  P = Pass  ·  F = Fail  ·  Esc = Exit"
-            : $"{name}  ·  Click / Space = Next  ·  Right-Click = Prev  ·  Esc = Exit";
+            ? LocProxy.Instance.Format("Devices.Display.FullScreenExpressFmt", name)
+            : LocProxy.Instance.Format("Devices.Display.FullScreenStdFmt", name);
     }
 
     private void NextSlide()

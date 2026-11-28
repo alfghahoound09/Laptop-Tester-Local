@@ -1,6 +1,7 @@
 <UserControl x:Class="LaptopTester.App.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:LaptopTester.App.Services">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <TextBlock Text="{Binding TitleText}" Style="{StaticResource PageTitleStyle}" Margin="0,0,0,18"/>
@@ -8,7 +9,7 @@
             <!-- Appearance & Language Preferences -->
             <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="Appearance &amp; Language" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,14"/>
+                    <TextBlock Text="{Binding [Settings.AppearanceHeader], Source={x:Static services:LocProxy.Instance}}" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,14"/>
 
                     <!-- Theme Selector (Dark / Light / System) -->
                     <Grid Margin="0,0,0,14">
@@ -17,20 +18,20 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Theme" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                            <TextBlock Text="Switch between monochrome Dark, Light, or match Windows." FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding [Settings.ThemeLabel], Source={x:Static services:LocProxy.Instance}}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="{Binding [Settings.ThemeDesc], Source={x:Static services:LocProxy.Instance}}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <Border Grid.Column="1" Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
-                                <RadioButton GroupName="ThemePref" Content="Dark"
+                                <RadioButton GroupName="ThemePref" Content="{Binding [Settings.ThemeDark], Source={x:Static services:LocProxy.Instance}}"
                                              Style="{StaticResource SegmentedRadioStyle}"
                                              IsChecked="{Binding SelectedTheme, Converter={StaticResource EqBool}, ConverterParameter=Dark, Mode=OneWay}"
                                              Command="{Binding SetThemeCommand}" CommandParameter="Dark"/>
-                                <RadioButton GroupName="ThemePref" Content="Light"
+                                <RadioButton GroupName="ThemePref" Content="{Binding [Settings.ThemeLight], Source={x:Static services:LocProxy.Instance}}"
                                              Style="{StaticResource SegmentedRadioStyle}"
                                              IsChecked="{Binding SelectedTheme, Converter={StaticResource EqBool}, ConverterParameter=Light, Mode=OneWay}"
                                              Command="{Binding SetThemeCommand}" CommandParameter="Light"/>
-                                <RadioButton GroupName="ThemePref" Content="System"
+                                <RadioButton GroupName="ThemePref" Content="{Binding [Settings.ThemeSystem], Source={x:Static services:LocProxy.Instance}}"
                                              Style="{StaticResource SegmentedRadioStyle}"
                                              IsChecked="{Binding SelectedTheme, Converter={StaticResource EqBool}, ConverterParameter=System, Mode=OneWay}"
                                              Command="{Binding SetThemeCommand}" CommandParameter="System"/>
@@ -47,8 +48,8 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Language" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                            <TextBlock Text="Choose the display language for navigation and summaries." FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding [Settings.LanguageLabel], Source={x:Static services:LocProxy.Instance}}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="{Binding [Settings.LanguageDesc], Source={x:Static services:LocProxy.Instance}}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <Border Grid.Column="1" Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
@@ -70,7 +71,7 @@
             <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
                 <StackPanel>
                     <Grid Margin="0,0,0,10">
-                        <TextBlock Text="Software Updates" Style="{StaticResource CardHeaderStyle}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding [Settings.UpdatesHeader], Source={x:Static services:LocProxy.Instance}}" Style="{StaticResource CardHeaderStyle}" VerticalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="0,0,8,0">
                                 <TextBlock Text="{Binding CurrentVersionText}" FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
@@ -81,14 +82,16 @@
                         </StackPanel>
                     </Grid>
 
-                    <TextBlock Text="Check GitHub Releases and apply verified updates automatically without manually running an installer."
+                    <TextBlock Text="{Binding [Settings.UpdatesDesc], Source={x:Static services:LocProxy.Instance}}"
                                Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" LineHeight="19"/>
 
                     <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,12">
                         <StackPanel>
                             <Grid>
-                                <TextBlock Text="{Binding UpdateStatusText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,170,0"/>
-                                <TextBlock Text="{Binding LastCheckedText, StringFormat='{}Last checked: {0}'}" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding UpdateStatusText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,185,0"/>
+                                <TextBlock FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Run Text="{Binding [Settings.LastCheckedPrefix], Source={x:Static services:LocProxy.Instance}, Mode=OneWay}"/><Run Text="{Binding LastCheckedText, Mode=OneWay}"/>
+                                </TextBlock>
                             </Grid>
                             <ProgressBar Value="{Binding UpdateDownloadPercent}" Maximum="100"
                                          Style="{StaticResource NeutralProgressBarStyle}"
@@ -98,29 +101,30 @@
                     </Border>
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                        <Button Content="Check for Updates"
+                        <Button Content="{Binding [Settings.CheckNow], Source={x:Static services:LocProxy.Instance}}"
                                 Command="{Binding CheckForUpdatesCommand}"
                                 IsEnabled="{Binding IsUpdateIdle}"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Margin="0,0,10,0"/>
-                        <Button Content="Update &amp; Restart Now"
+                        <Button Content="{Binding [Settings.UpdateRestart], Source={x:Static services:LocProxy.Instance}}"
                                 Command="{Binding InstallUpdateCommand}"
                                 IsEnabled="{Binding CanInstallUpdate}"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 Margin="0,0,10,0"/>
-                        <Button Content="View Releases on GitHub"
+                        <Button Content="{Binding [Settings.ViewReleases], Source={x:Static services:LocProxy.Instance}}"
                                 Command="{Binding OpenReleasePageCommand}"
                                 Style="{StaticResource SecondaryButtonStyle}"/>
                     </StackPanel>
 
-                    <!-- Clean Formatted Release Notes (No raw **Full Changelog** duplicates) -->
                     <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,14"
                             Visibility="{Binding HasReleaseNotes, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
                             <Grid Margin="0,0,0,8">
-                                <TextBlock Text="{Binding AvailableUpdateTag, StringFormat='{}Release Notes · {0}'}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                <TextBlock FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center">
+                                    <Run Text="{Binding [Settings.ReleaseNotesPrefix], Source={x:Static services:LocProxy.Instance}, Mode=OneWay}"/><Run Text="{Binding AvailableUpdateTag, Mode=OneWay}"/>
+                                </TextBlock>
                                 <Button HorizontalAlignment="Right"
-                                        Content="View Full Changelog"
+                                        Content="{Binding [Settings.ViewChangelog], Source={x:Static services:LocProxy.Instance}}"
                                         Command="{Binding OpenChangelogUrlCommand}"
                                         Visibility="{Binding ReleaseChangelogUrl, Converter={StaticResource NullToVis}}"
                                         Style="{StaticResource SecondaryButtonStyle}"
@@ -132,7 +136,7 @@
                         </StackPanel>
                     </Border>
 
-                    <CheckBox Content="Automatically check GitHub for updates when LaptopTester opens"
+                    <CheckBox Content="{Binding [Settings.AutoCheck], Source={x:Static services:LocProxy.Instance}}"
                               IsChecked="{Binding AutoCheckUpdates}"
                               Style="{StaticResource NeutralCheckBoxStyle}"/>
                 </StackPanel>
@@ -143,8 +147,10 @@
                 <StackPanel>
                     <TextBlock Text="{Binding PrivilegeHeader}" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,8"/>
                     <TextBlock Text="{Binding PrivilegeText}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10" TextWrapping="Wrap"/>
-                    <TextBlock Text="{Binding HistoryFolder, StringFormat='{}Saved reports folder: {0}'}" FontFamily="{StaticResource MonoFontFamily}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12" TextWrapping="Wrap"/>
-                    <Button Content="Open Saved Reports Folder" Command="{Binding OpenHistoryFolderCommand}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left"/>
+                    <TextBlock FontFamily="{StaticResource MonoFontFamily}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12" TextWrapping="Wrap">
+                        <Run Text="{Binding [Settings.ReportsFolderPrefix], Source={x:Static services:LocProxy.Instance}, Mode=OneWay}"/><Run Text="{Binding HistoryFolder, Mode=OneWay}"/>
+                    </TextBlock>
+                    <Button Content="{Binding [Settings.OpenReportsFolder], Source={x:Static services:LocProxy.Instance}}" Command="{Binding OpenHistoryFolderCommand}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left"/>
                 </StackPanel>
             </Border>
 
@@ -152,8 +158,8 @@
             <Expander IsExpanded="False" Style="{StaticResource NeutralExpanderStyle}" Margin="0,0,0,14">
                 <Expander.Header>
                     <StackPanel>
-                        <TextBlock Text="Advanced / Developer Settings" Style="{StaticResource CardHeaderStyle}"/>
-                        <TextBlock Text="Developer token and build verification details" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                        <TextBlock Text="{Binding [Settings.AdvancedHeader], Source={x:Static services:LocProxy.Instance}}" Style="{StaticResource CardHeaderStyle}"/>
+                        <TextBlock Text="{Binding [Settings.AdvancedSub], Source={x:Static services:LocProxy.Instance}}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                     </StackPanel>
                 </Expander.Header>
 
@@ -164,14 +170,14 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                            <TextBlock Text="Optional GitHub Token (only needed for private repositories or higher API rate limits)"
+                            <TextBlock Text="{Binding [Settings.TokenLabel], Source={x:Static services:LocProxy.Instance}}"
                                        FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
                             <TextBox Text="{Binding GitHubTokenInput, UpdateSourceTrigger=PropertyChanged}"
                                      Style="{StaticResource NeutralTextBoxStyle}"
                                      FontFamily="{StaticResource MonoFontFamily}"
-                                     ToolTip="Optional GitHub Personal Access Token (leave blank for public releases)"/>
+                                     ToolTip="{Binding [Settings.TokenTooltip], Source={x:Static services:LocProxy.Instance}}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Content="Save Token"
+                        <Button Grid.Column="1" Content="{Binding [Settings.SaveToken], Source={x:Static services:LocProxy.Instance}}"
                                 Command="{Binding SaveTokenCommand}"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 VerticalAlignment="Bottom"/>
@@ -179,7 +185,7 @@
 
                     <Border Style="{StaticResource SubCardBorderStyle}">
                         <StackPanel>
-                            <TextBlock Text="Build &amp; SHA-256 Verification" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6"/>
+                            <TextBlock Text="{Binding [Settings.IntegrityHeader], Source={x:Static services:LocProxy.Instance}}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6"/>
                             <TextBlock Text="{Binding BuildIntegritySummary}" FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="18"/>
                         </StackPanel>
                     </Border>
