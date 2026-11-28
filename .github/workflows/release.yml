@@ -149,13 +149,29 @@ jobs:
           gh release view $tag --repo $repo *> $null
           $releaseExists = ($LASTEXITCODE -eq 0)
 
+          $notesFile = "docs/releases/$tag.md"
+          $hasNotesFile = Test-Path -LiteralPath $notesFile
+
           if (-not $releaseExists) {
             Write-Host "Creating GitHub Release $tag..."
-            $createArgs = @('release', 'create', $tag, '--repo', $repo, '--title', $title, '--generate-notes')
+            $createArgs = @('release', 'create', $tag, '--repo', $repo, '--title', $title)
+            if ($hasNotesFile) {
+              $createArgs += @('--notes-file', $notesFile)
+            }
+            else {
+              $createArgs += '--generate-notes'
+            }
             if ($isPre) { $createArgs += '--prerelease' }
             & gh @createArgs
             if ($LASTEXITCODE -ne 0) {
               throw "Failed to create GitHub Release $tag."
+            }
+          }
+          elseif ($hasNotesFile) {
+            Write-Host "Updating GitHub Release $tag notes from $notesFile..."
+            & gh release edit $tag --repo $repo --title $title --notes-file $notesFile
+            if ($LASTEXITCODE -ne 0) {
+              Write-Warning "Could not update release notes for $tag (exit $LASTEXITCODE); continuing with asset upload."
             }
           }
 
