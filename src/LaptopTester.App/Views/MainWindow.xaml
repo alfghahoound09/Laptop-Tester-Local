@@ -3,12 +3,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:LaptopTester.App.ViewModels"
         xmlns:views="clr-namespace:LaptopTester.App.Views"
-        Title="LaptopTester Open Edition"
+        Title="LaptopTester"
+        Icon="pack://application:,,,/Assets/LaptopTester.ico"
         Width="1380" Height="840"
         MinWidth="1060" MinHeight="680"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgPrimaryBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        Background="{DynamicResource BgAppBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="{StaticResource UiFontFamily}"
         PreviewKeyDown="Window_PreviewKeyDown"
         PreviewKeyUp="Window_PreviewKeyUp">
@@ -45,15 +46,15 @@
         </DataTemplate>
     </Window.Resources>
 
-    <Border x:Name="OuterWindowBorder" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" Background="{StaticResource BgPrimaryBrush}">
-        <Grid Background="{StaticResource BgPrimaryBrush}">
+    <Border x:Name="OuterWindowBorder" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" Background="{DynamicResource BgSidebarBrush}">
+        <Grid Background="{DynamicResource BgSidebarBrush}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="42"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- Windows 11 Custom Title Bar -->
-            <Grid Grid.Row="0" Background="{StaticResource BgNavRailBrush}">
+            <!-- Windows 11 Custom Monochrome Title Bar -->
+            <Grid Grid.Row="0" Background="{DynamicResource BgSidebarBrush}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
@@ -66,34 +67,35 @@
                             Visibility="{Binding CanGoBack, Converter={StaticResource BoolToVis}}"
                             Style="{StaticResource SecondaryButtonStyle}"
                             Background="Transparent" BorderThickness="0"
-                            Width="34" Height="30" Padding="0" Margin="0,0,4,0"
+                            Width="32" Height="30" MinHeight="30" Padding="0" Margin="0,0,4,0"
                             WindowChrome.IsHitTestVisibleInChrome="True"
                             ToolTip="Back"
                             AutomationProperties.Name="Back">
-                        <Path Data="{StaticResource IconBack}" Fill="{StaticResource TextPrimaryBrush}" Width="13" Height="13" Stretch="Uniform"/>
+                        <Path Data="{StaticResource IconBack}" Fill="{DynamicResource TextPrimaryBrush}" Width="13" Height="13" Stretch="Uniform"/>
                     </Button>
 
                     <Button Command="{Binding ToggleNavPaneCommand}"
                             Style="{StaticResource SecondaryButtonStyle}"
                             Background="Transparent" BorderThickness="0"
-                            Width="36" Height="30" Padding="0" Margin="0,0,8,0"
+                            Width="34" Height="30" MinHeight="30" Padding="0" Margin="0,0,8,0"
                             WindowChrome.IsHitTestVisibleInChrome="True"
-                            ToolTip="Toggle Navigation Rail"
-                            AutomationProperties.Name="Toggle Navigation">
-                        <Path Data="{StaticResource IconMenu}" Fill="{StaticResource TextSecondaryBrush}" Width="14" Height="14" Stretch="Uniform"/>
+                            ToolTip="Toggle Sidebar"
+                            AutomationProperties.Name="Toggle Sidebar">
+                        <Path Data="{StaticResource IconMenu}" Fill="{DynamicResource TextSecondaryBrush}" Width="14" Height="14" Stretch="Uniform"/>
                     </Button>
 
-                    <Border Background="{StaticResource AccentOrangeMutedBrush}" BorderBrush="{StaticResource AccentOrangeBorderBrush}" BorderThickness="1" CornerRadius="6" Width="26" Height="26" Margin="0,0,10,0">
-                        <Path Data="{StaticResource IconLaptop}" Fill="{StaticResource AccentOrangeHoverBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <!-- Precision Hinge Brand Icon -->
+                    <Border Background="#18181B" BorderBrush="#2C2C30" BorderThickness="1" CornerRadius="6" Width="26" Height="26" Margin="0,0,10,0">
+                        <Grid>
+                            <Path Data="{StaticResource IconPrecisionHinge}" Fill="#E4E4E7" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Ellipse Width="3.2" Height="3.2" Fill="#34D399" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="2,0,0,5.5"/>
+                        </Grid>
                     </Border>
 
-                    <TextBlock Text="LaptopTester" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    <TextBlock Text="LaptopTester" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
 
-                    <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="10,0,6,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding AppVersionLabel}" FontSize="10.5" FontWeight="SemiBold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource TextSecondaryBrush}"/>
-                    </Border>
-                    <Border Background="{StaticResource AccentOrangeMutedBrush}" BorderBrush="{StaticResource AccentOrangeBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
-                        <TextBlock Text="OPEN" FontSize="10" FontWeight="Bold" Foreground="{StaticResource AccentOrangeTextBrush}"/>
+                    <Border Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="5" Padding="6,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding AppVersionLabel}" FontSize="10.5" FontWeight="Medium" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     </Border>
                 </StackPanel>
 
@@ -104,13 +106,13 @@
                             Style="{StaticResource PrimaryButtonStyle}"
                             Height="26" MinHeight="26" Padding="10,2" Margin="0,0,8,0"
                             WindowChrome.IsHitTestVisibleInChrome="True"
-                            ToolTip="Click to view release details and update directly from GitHub">
+                            ToolTip="Open Settings to review and install the latest update">
                         <TextBlock Text="{Binding AvailableUpdateLabel}" FontSize="11" FontWeight="SemiBold"/>
                     </Button>
 
-                    <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="4" Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center"
+                    <Border Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center"
                             WindowChrome.IsHitTestVisibleInChrome="True">
-                        <TextBlock Text="{Binding PrivilegeShortLabel}" FontSize="10.5" FontWeight="SemiBold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource AccentOrangeTextBrush}"/>
+                        <TextBlock Text="{Binding PrivilegeShortLabel}" FontSize="11" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     </Border>
 
                     <Button Style="{StaticResource WindowCaptionButtonStyle}"
@@ -142,15 +144,15 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Windows 11 NavigationView Shell Body -->
-            <Grid Grid.Row="1" Background="{StaticResource BgNavRailBrush}">
+            <!-- NavigationView Shell Body -->
+            <Grid Grid.Row="1" Background="{DynamicResource BgSidebarBrush}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
                 <!-- Left Navigation Rail -->
-                <Grid Grid.Column="0" Width="{Binding NavPaneWidth}" Background="{StaticResource BgNavRailBrush}">
+                <Grid Grid.Column="0" Width="{Binding NavPaneWidth}" Background="{DynamicResource BgSidebarBrush}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
@@ -170,7 +172,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Path Data="{StaticResource IconHome}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                 <TextBlock Grid.Column="1" Text="{Binding NavDashboard}" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
-                                <TextBlock Grid.Column="2" Text="F1" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Grid.Column="2" Text="F1" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
                             </Grid>
                         </RadioButton>
 
@@ -187,7 +189,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Path Data="{StaticResource IconChecklist}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                 <TextBlock Grid.Column="1" Text="{Binding NavQuickTest}" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
-                                <TextBlock Grid.Column="2" Text="F2" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Grid.Column="2" Text="F2" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
                             </Grid>
                         </RadioButton>
 
@@ -204,7 +206,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Path Data="{StaticResource IconCpu}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                 <TextBlock Grid.Column="1" Text="{Binding NavHardware}" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
-                                <TextBlock Grid.Column="2" Text="F3" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Grid.Column="2" Text="F3" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
                             </Grid>
                         </RadioButton>
 
@@ -221,7 +223,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Path Data="{StaticResource IconKeyboard}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                 <TextBlock Grid.Column="1" Text="{Binding NavDevices}" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
-                                <TextBlock Grid.Column="2" Text="F4" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Grid.Column="2" Text="F4" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
                             </Grid>
                         </RadioButton>
 
@@ -238,7 +240,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Path Data="{StaticResource IconReport}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                 <TextBlock Grid.Column="1" Text="{Binding NavReport}" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
-                                <TextBlock Grid.Column="2" Text="F5" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Grid.Column="2" Text="F5" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
                             </Grid>
                         </RadioButton>
 
@@ -255,22 +257,22 @@
                                 </Grid.ColumnDefinitions>
                                 <Path Data="{StaticResource IconHistory}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                 <TextBlock Grid.Column="1" Text="{Binding NavHistory}" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
-                                <TextBlock Grid.Column="2" Text="F6" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Grid.Column="2" Text="F6" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
                             </Grid>
                         </RadioButton>
                     </StackPanel>
 
-                    <!-- Bottom Pinned Settings & Session Pill -->
+                    <!-- Bottom Pinned Settings & Subtle Neutral Session Pill -->
                     <StackPanel Grid.Row="1" Margin="0,0,0,10">
-                        <Border Background="{StaticResource AccentOrangeMutedBrush}" BorderBrush="{StaticResource AccentOrangeBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="10,0,10,8"
+                        <Border Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="7" Padding="10,7" Margin="10,0,10,8"
                                 Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal">
-                                <Ellipse Width="7" Height="7" Fill="{StaticResource AccentOrangeBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="{Binding SessionChecksBadge}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeTextBrush}"/>
+                                <Ellipse Width="6" Height="6" Fill="{DynamicResource StatusPassBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="{Binding SessionChecksBadge}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </StackPanel>
                         </Border>
 
-                        <Border Height="1" Background="{StaticResource BorderSubtleBrush}" Margin="12,0,12,6"/>
+                        <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="12,0,12,6"/>
 
                         <RadioButton Style="{StaticResource NavRailRadioStyle}"
                                      IsChecked="{Binding ActiveTab, Converter={StaticResource EqBool}, ConverterParameter=Settings, Mode=OneWay}"
@@ -285,19 +287,19 @@
                                 </Grid.ColumnDefinitions>
                                 <Path Data="{StaticResource IconSettings}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                 <TextBlock Grid.Column="1" Text="{Binding NavSettings}" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
-                                <TextBlock Grid.Column="2" Text="F7" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Grid.Column="2" Text="F7" FontSize="10.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Visibility="{Binding IsNavExpanded, Converter={StaticResource BoolToVis}}"/>
                             </Grid>
                         </RadioButton>
                     </StackPanel>
                 </Grid>
 
-                <!-- Inner Rounded Windows 11 Workspace Frame -->
+                <!-- Inner Rounded Workspace Frame -->
                 <Border Grid.Column="1"
-                        Background="{StaticResource BgWorkspaceBrush}"
-                        BorderBrush="{StaticResource BorderSubtleBrush}"
+                        Background="{DynamicResource BgAppBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}"
                         BorderThickness="1,1,0,0"
                         CornerRadius="10,0,0,0"
-                        Padding="26,22,26,22">
+                        Padding="28,24,28,24">
                     <ContentControl Content="{Binding CurrentViewModel}"/>
                 </Border>
             </Grid>

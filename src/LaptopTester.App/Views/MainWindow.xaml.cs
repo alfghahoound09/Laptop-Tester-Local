@@ -1,7 +1,7 @@
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using LaptopTester.App.Services;
 using LaptopTester.App.ViewModels;
 
 namespace LaptopTester.App.Views;
@@ -15,9 +15,6 @@ public partial class MainWindow : Window
     private const int WmSysKeyDown = 0x0104;
     private const int WmSysKeyUp = 0x0105;
     private bool _lastKeyExtended;
-
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
     public MainWindow(MainViewModel vm)
     {
@@ -45,16 +42,8 @@ public partial class MainWindow : Window
         base.OnSourceInitialized(e);
         try
         {
+            ThemeManager.ApplyWindowChrome(this);
             var hwnd = new WindowInteropHelper(this).Handle;
-            int dark = 1;
-            DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref dark, sizeof(int));
-
-            int corner = 2; // DWMWCP_ROUND (Windows 11 rounded corners)
-            DwmSetWindowAttribute(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, ref corner, sizeof(int));
-
-            int borderColor = 0x00302626; // COLORREF BGR for #262630
-            DwmSetWindowAttribute(hwnd, 34 /* DWMWA_BORDER_COLOR */, ref borderColor, sizeof(int));
-
             HwndSource.FromHwnd(hwnd)?.AddHook(OnWindowMessage);
         }
         catch { }

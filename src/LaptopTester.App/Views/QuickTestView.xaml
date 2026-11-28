@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
-            <Grid Margin="0,0,0,16">
+            <!-- Header: Primary CTA 'Run Auto Checks' + Gear Icon Advanced Popover -->
+            <Grid Margin="0,0,0,18">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -13,12 +14,48 @@
                     <TextBlock Text="{Binding SubtitleText}" Style="{StaticResource PageSubtitleStyle}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="{Binding SaveLabel}" Command="{Binding SaveQuickSessionCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0"/>
-                    <Button Content="{Binding RunAutoLabel}" Command="{Binding RunAutoChecksCommand}" IsEnabled="{Binding IsRunningAuto, Converter={StaticResource InverseBool}}" Style="{StaticResource PrimaryButtonStyle}"/>
+                    <Button Content="{Binding SaveLabel}" Command="{Binding SaveQuickSessionCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
+
+                    <!-- Gear Icon Button for Advanced Options Popover -->
+                    <Button x:Name="AdvancedOptionsBtn"
+                            Command="{Binding ToggleAdvancedOptionsCommand}"
+                            Style="{StaticResource IconButtonStyle}"
+                            Margin="0,0,10,0"
+                            ToolTip="Advanced Options"
+                            AutomationProperties.Name="Advanced Options">
+                        <Path Data="{StaticResource IconSettings}" Fill="{DynamicResource TextSecondaryBrush}" Width="15" Height="15" Stretch="Uniform"/>
+                    </Button>
+
+                    <Popup IsOpen="{Binding IsAdvancedOpen, Mode=TwoWay}"
+                           PlacementTarget="{Binding ElementName=AdvancedOptionsBtn}"
+                           Placement="Bottom"
+                           StaysOpen="False"
+                           AllowsTransparency="True"
+                           VerticalOffset="6">
+                        <Border Background="{DynamicResource BgSurfaceBrush}"
+                                BorderBrush="{DynamicResource BorderStrongBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="16" Width="280">
+                            <StackPanel>
+                                <TextBlock Text="Advanced Options" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,10"/>
+                                <CheckBox Content="1s Auto Audio Loopback"
+                                          IsChecked="{Binding EnableAcousticLoopback}"
+                                          Style="{StaticResource NeutralCheckBoxStyle}"
+                                          Margin="0,0,0,10"/>
+                                <CheckBox Content="Fail-Fast on Critical Fault"
+                                          IsChecked="{Binding StopOnCriticalFailure}"
+                                          Style="{StaticResource NeutralCheckBoxStyle}"/>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+
+                    <Button Content="{Binding RunAutoLabel}"
+                            Command="{Binding RunAutoChecksCommand}"
+                            IsEnabled="{Binding IsRunningAuto, Converter={StaticResource InverseBool}}"
+                            Style="{StaticResource PrimaryButtonStyle}"/>
                 </StackPanel>
             </Grid>
 
-            <!-- Live Score Summary Banner -->
+            <!-- Progress & Verdict Banner (Never displays premature 100/100 before 10/10 completed) -->
             <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -26,47 +63,50 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Border Background="{Binding VerdictBand, Converter={StaticResource VerdictToBgBrush}}"
+
+                    <!-- Final /100 Score Pill ONLY when all 10/10 steps completed -->
+                    <Border Grid.Column="0"
+                            Visibility="{Binding IsAllCompleted, Converter={StaticResource BoolToVis}}"
+                            Background="{Binding VerdictBand, Converter={StaticResource VerdictToBgBrush}}"
                             BorderBrush="{Binding VerdictBand, Converter={StaticResource VerdictToBrush}}"
-                            BorderThickness="1" CornerRadius="8" Padding="20,10" Margin="0,0,18,0">
+                            BorderThickness="1" CornerRadius="8" Padding="18,10" Margin="0,0,18,0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding CurrentScore}" FontSize="30" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{Binding VerdictBand, Converter={StaticResource VerdictToBrush}}"/>
-                            <TextBlock Text=" / 100" FontSize="14" VerticalAlignment="Bottom" Margin="2,0,0,5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <TextBlock Text="{Binding CurrentScore}" FontSize="28" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{Binding VerdictBand, Converter={StaticResource VerdictToBrush}}"/>
+                            <TextBlock Text=" / 100" FontSize="13.5" VerticalAlignment="Bottom" Margin="2,0,0,5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </StackPanel>
                     </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding VerdictEyebrow}" Style="{StaticResource SectionEyebrowStyle}"/>
-                        <TextBlock Text="{Binding VerdictText}" FontSize="17" FontWeight="SemiBold" Margin="0,3,0,8"/>
-                        <ProgressBar Value="{Binding CurrentScore}" Maximum="100" Style="{StaticResource OrangeProgressBarStyle}" Foreground="{Binding VerdictBand, Converter={StaticResource VerdictToBrush}}"/>
-                    </StackPanel>
-                    <Border Grid.Column="2" Style="{StaticResource SubCardBorderStyle}" Margin="18,0,0,0" VerticalAlignment="Center">
-                        <TextBlock FontFamily="{StaticResource MonoFontFamily}" FontSize="13" FontWeight="SemiBold">
-                            <Run Text="{Binding CheckedCount, Mode=OneWay}" Foreground="{StaticResource AccentOrangeTextBrush}"/><Run Text=" / 10" Foreground="{StaticResource TextSecondaryBrush}"/>
-                        </TextBlock>
+
+                    <!-- Neutral Completion Pill while < 10/10 -->
+                    <Border Grid.Column="0"
+                            Visibility="{Binding IsAllCompleted, Converter={StaticResource BoolToVis}, ConverterParameter=invert}"
+                            Background="{Binding BannerStatus, Converter={StaticResource StatusToBgBrush}}"
+                            BorderBrush="{Binding BannerStatus, Converter={StaticResource StatusToBorderBrush}}"
+                            BorderThickness="1" CornerRadius="8" Padding="16,10" Margin="0,0,18,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CheckedCount}" FontSize="24" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text=" / 10" FontSize="13.5" VerticalAlignment="Bottom" Margin="2,0,0,4" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
                     </Border>
-                </Grid>
-            </Border>
 
-            <!-- Hybrid Queue Options & Live Pipeline Status -->
-            <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,14" Padding="14,10">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="HYBRID PRIORITY QUEUE (P1 HARDWARE -> P2 STORAGE -> P3 BATTERY -> P4-P7 SENSORS/AUDIO -> P8-P10 INPUT)" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,4"/>
-                        <TextBlock Text="{Binding HybridQueueStatus}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
-                        <CheckBox Content="1s Auto Audio Loopback" IsChecked="{Binding EnableAcousticLoopback}" Style="{StaticResource DarkCheckBoxStyle}" Margin="0,0,16,0"/>
-                        <CheckBox Content="Fail-Fast on Critical Fault" IsChecked="{Binding StopOnCriticalFailure}" Style="{StaticResource DarkCheckBoxStyle}"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <Grid Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="{Binding BannerTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Text="{Binding BannerSubtitle}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <TextBlock HorizontalAlignment="Right" VerticalAlignment="Top" FontFamily="{StaticResource MonoFontFamily}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}">
+                                <Run Text="{Binding CheckedCount, Mode=OneWay}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold"/><Run Text=" / 10 completed"/>
+                            </TextBlock>
+                        </Grid>
+                        <ProgressBar Value="{Binding CompletionPercent}" Maximum="100"
+                                     Style="{StaticResource NeutralProgressBarStyle}"
+                                     Foreground="{Binding BannerStatus, Converter={StaticResource StatusToBrush}}"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- Fail-Fast Critical Alert Banner -->
-            <Border Background="{StaticResource StatusFailBgBrush}" BorderBrush="{StaticResource StatusFailBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14"
+            <!-- Critical Fault Alert Banner -->
+            <Border Background="{DynamicResource StatusFailBgBrush}" BorderBrush="{DynamicResource StatusFailBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,16"
                     Visibility="{Binding HasCriticalAbort, Converter={StaticResource BoolToVis}}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -74,135 +114,204 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                        <TextBlock Text="CRITICAL HARDWARE OR STORAGE FAULT DETECTED" FontSize="11" FontWeight="Bold" Foreground="{StaticResource StatusFailBrush}"/>
-                        <TextBlock Text="{Binding CriticalAbortMessage}" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                        <TextBlock Text="Critical Hardware or Storage Issue Flagged" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource StatusFailBrush}"/>
+                        <TextBlock Text="{Binding CriticalAbortMessage}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                     </StackPanel>
                     <Button Grid.Column="1" Content="Continue Remaining Checks" Command="{Binding ContinueAfterAbortCommand}" Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
 
-            <!-- Inline Express Interactive Queue (Display -> Touchpad -> Keyboard) -->
-            <Border Style="{StaticResource AccentCardBorderStyle}" Margin="0,0,0,14"
+            <!-- Guided Interactive Prompt Panel (Opens when stepping through or clicking any P4-P10 check) -->
+            <Border Style="{StaticResource HighlightCardBorderStyle}" Margin="0,0,0,16"
                     Visibility="{Binding ActiveInteractiveStepId, Converter={StaticResource NullToVis}}">
                 <StackPanel>
-                    <TextBlock Text="{Binding ActiveInteractiveTitle}" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeTextBrush}" Margin="0,0,0,4"/>
-                    <TextBlock Text="{Binding ActiveInteractivePrompt}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <Grid Margin="0,0,0,6">
+                        <TextBlock Text="{Binding ActiveInteractiveTitle}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        <Button HorizontalAlignment="Right" Content="Close" Command="{Binding CloseInteractivePromptCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" MinHeight="28" FontSize="12"/>
+                    </Grid>
+                    <TextBlock Text="{Binding ActiveInteractivePrompt}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,14"/>
 
-                    <!-- Express Display Check -->
-                    <StackPanel Orientation="Horizontal" Visibility="{Binding ActiveInteractiveStepId, Converter={StaticResource EqVis}, ConverterParameter=display}">
-                        <Button Content="Launch Color Flash Check (P=Pass / F=Fail)" Command="{Binding LaunchExpressDisplayCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"/>
-                        <Button Content="Pass" Command="{Binding SetStepStatusCommand}" CommandParameter="display|Pass" Style="{StaticResource PassActionButtonStyle}" Margin="0,0,8,0"/>
-                        <Button Content="Fail" Command="{Binding SetStepStatusCommand}" CommandParameter="display|Fail" Style="{StaticResource FailActionButtonStyle}"/>
+                    <!-- Speakers Guided Controls -->
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding ActiveInteractiveStepId, Converter={StaticResource EqVis}, ConverterParameter=speaker}">
+                        <Button Content="Play Test Sound" Command="{Binding PlayQuickSpeakerToneCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0"/>
+                        <Button Content="{Binding ActiveConfirmYesLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="speaker|Pass" Style="{StaticResource SuccessButtonStyle}" Padding="18,8" Margin="0,0,8,0"/>
+                        <Button Content="{Binding ActiveConfirmNoLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="speaker|Fail" Style="{StaticResource DangerButtonStyle}" Padding="18,8" Margin="0,0,8,0"/>
+                        <Button Content="Skip" Command="{Binding SetStepStatusCommand}" CommandParameter="speaker|Skip" Style="{StaticResource SecondaryButtonStyle}"/>
                     </StackPanel>
 
-                    <!-- Express Touchpad Micro-Pad (Move + Click + Scroll = Auto Pass) -->
+                    <!-- Microphone Guided Controls -->
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding ActiveInteractiveStepId, Converter={StaticResource EqVis}, ConverterParameter=microphone}">
+                        <Button Content="{Binding ActiveConfirmYesLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="microphone|Pass" Style="{StaticResource SuccessButtonStyle}" Padding="18,8" Margin="0,0,8,0"/>
+                        <Button Content="{Binding ActiveConfirmNoLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="microphone|Fail" Style="{StaticResource DangerButtonStyle}" Padding="18,8" Margin="0,0,8,0"/>
+                        <Button Content="Skip" Command="{Binding SetStepStatusCommand}" CommandParameter="microphone|Skip" Style="{StaticResource SecondaryButtonStyle}"/>
+                    </StackPanel>
+
+                    <!-- Camera Guided Controls -->
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding ActiveInteractiveStepId, Converter={StaticResource EqVis}, ConverterParameter=camera}">
+                        <Button Content="{Binding ActiveConfirmYesLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="camera|Pass" Style="{StaticResource SuccessButtonStyle}" Padding="18,8" Margin="0,0,8,0"/>
+                        <Button Content="{Binding ActiveConfirmNoLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="camera|Fail" Style="{StaticResource DangerButtonStyle}" Padding="18,8" Margin="0,0,8,0"/>
+                        <Button Content="Skip" Command="{Binding SetStepStatusCommand}" CommandParameter="camera|Skip" Style="{StaticResource SecondaryButtonStyle}"/>
+                    </StackPanel>
+
+                    <!-- Connectivity Guided Controls -->
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding ActiveInteractiveStepId, Converter={StaticResource EqVis}, ConverterParameter=connectivity}">
+                        <Button Content="{Binding ActiveConfirmYesLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="connectivity|Pass" Style="{StaticResource SuccessButtonStyle}" Padding="18,8" Margin="0,0,8,0"/>
+                        <Button Content="{Binding ActiveConfirmNoLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="connectivity|Fail" Style="{StaticResource DangerButtonStyle}" Padding="18,8" Margin="0,0,8,0"/>
+                        <Button Content="Skip" Command="{Binding SetStepStatusCommand}" CommandParameter="connectivity|Skip" Style="{StaticResource SecondaryButtonStyle}"/>
+                    </StackPanel>
+
+                    <!-- Display Guided Controls -->
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding ActiveInteractiveStepId, Converter={StaticResource EqVis}, ConverterParameter=display}">
+                        <Button Content="Launch Screen Color Check" Command="{Binding LaunchExpressDisplayCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,10,0"/>
+                        <Button Content="{Binding ActiveConfirmYesLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="display|Pass" Style="{StaticResource SuccessButtonStyle}" Padding="18,8" Margin="0,0,8,0"/>
+                        <Button Content="{Binding ActiveConfirmNoLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="display|Fail" Style="{StaticResource DangerButtonStyle}" Padding="18,8" Margin="0,0,8,0"/>
+                        <Button Content="Skip" Command="{Binding SetStepStatusCommand}" CommandParameter="display|Skip" Style="{StaticResource SecondaryButtonStyle}"/>
+                    </StackPanel>
+
+                    <!-- Touchpad Guided Pad -->
                     <Grid Visibility="{Binding ActiveInteractiveStepId, Converter={StaticResource EqVis}, ConverterParameter=touchpad}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Border Background="{StaticResource BgPrimaryBrush}" BorderBrush="{StaticResource AccentOrangeBorderBrush}" BorderThickness="1" CornerRadius="6" Height="74" Padding="14"
+                        <Border Background="{DynamicResource BgAppBrush}" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" CornerRadius="8" Height="70" Padding="14"
                                 MouseMove="QuickTouchPad_MouseMove" MouseDown="QuickTouchPad_MouseDown" MouseWheel="QuickTouchPad_MouseWheel">
                             <Grid>
-                                <TextBlock Text="Swipe pointer here, click once, and scroll once to auto-pass" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                <TextBlock Text="Swipe pointer here, click once, and scroll once to pass automatically" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <CheckBox Content="Move" IsChecked="{Binding QuickTouchMoved, Mode=OneWay}" IsHitTestVisible="False" Style="{StaticResource DarkCheckBoxStyle}" Margin="0,0,12,0"/>
-                                    <CheckBox Content="Click" IsChecked="{Binding QuickTouchClicked, Mode=OneWay}" IsHitTestVisible="False" Style="{StaticResource DarkCheckBoxStyle}" Margin="0,0,12,0"/>
-                                    <CheckBox Content="Scroll" IsChecked="{Binding QuickTouchScrolled, Mode=OneWay}" IsHitTestVisible="False" Style="{StaticResource DarkCheckBoxStyle}"/>
+                                    <CheckBox Content="Move" IsChecked="{Binding QuickTouchMoved, Mode=OneWay}" IsHitTestVisible="False" Style="{StaticResource NeutralCheckBoxStyle}" Margin="0,0,12,0"/>
+                                    <CheckBox Content="Click" IsChecked="{Binding QuickTouchClicked, Mode=OneWay}" IsHitTestVisible="False" Style="{StaticResource NeutralCheckBoxStyle}" Margin="0,0,12,0"/>
+                                    <CheckBox Content="Scroll" IsChecked="{Binding QuickTouchScrolled, Mode=OneWay}" IsHitTestVisible="False" Style="{StaticResource NeutralCheckBoxStyle}"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                            <Button Content="Fail" Command="{Binding SetStepStatusCommand}" CommandParameter="touchpad|Fail" Style="{StaticResource FailActionButtonStyle}"/>
+                            <Button Content="{Binding ActiveConfirmYesLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="touchpad|Pass" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,8,0"/>
+                            <Button Content="{Binding ActiveConfirmNoLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="touchpad|Fail" Style="{StaticResource DangerButtonStyle}"/>
                         </StackPanel>
                     </Grid>
 
-                    <!-- Express Keyboard 6-Key Quick Sweep -->
+                    <!-- Keyboard Guided Sweep -->
                     <Grid Visibility="{Binding ActiveInteractiveStepId, Converter={StaticResource EqVis}, ConverterParameter=keyboard}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Background="{StaticResource AccentOrangeMutedBrush}" BorderBrush="{StaticResource AccentOrangeBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,12,0">
-                                <TextBlock Text="{Binding QuickKeysCount, StringFormat='{}Verified: {0} / 6 keys'}" FontFamily="{StaticResource MonoFontFamily}" FontWeight="Bold" Foreground="{StaticResource AccentOrangeTextBrush}"/>
+                            <Border Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,12,0">
+                                <TextBlock Text="{Binding QuickKeysCount, StringFormat='{}Verified: {0} / 6 keys'}" FontFamily="{StaticResource MonoFontFamily}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                             </Border>
-                            <TextBlock Text="{Binding QuickKeyLastLabel}" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding QuickKeyLastLabel}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Content="Open Full 104-Key Test" Command="{Binding OpenFullKeyboardTestCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
-                            <Button Content="Fail" Command="{Binding SetStepStatusCommand}" CommandParameter="keyboard|Fail" Style="{StaticResource FailActionButtonStyle}"/>
+                            <Button Content="{Binding ActiveConfirmYesLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="keyboard|Pass" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,8,0"/>
+                            <Button Content="{Binding ActiveConfirmNoLabel}" Command="{Binding SetStepStatusCommand}" CommandParameter="keyboard|Fail" Style="{StaticResource DangerButtonStyle}"/>
                         </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <!-- 10 Steps List -->
-            <ItemsControl ItemsSource="{Binding Steps}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,10">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="105"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
+            <!-- GROUP 1: Automated Scans (P1 Hardware, P2 Storage, P3 Battery) — NO manual Pass/Fail/Skip buttons -->
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Stage 1 · Automated System Scans" Style="{StaticResource CardHeaderStyle}"/>
+                            <TextBlock Text="Runs automatically when you click Run Auto Checks — no manual input required." FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Grid>
 
-                                <!-- Explicit Status Pill (Color + Text label) -->
-                                <Border Grid.Column="0"
-                                        Background="{Binding Status, Converter={StaticResource StatusToBgBrush}}"
-                                        BorderBrush="{Binding Status, Converter={StaticResource StatusToBrush}}"
-                                        BorderThickness="1" CornerRadius="4" Padding="8,4"
-                                        HorizontalAlignment="Left" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Ellipse Width="7" Height="7" Fill="{Binding Status, Converter={StaticResource StatusToBrush}}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <TextBlock Text="{Binding Status}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}"/>
-                                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding AutomatedSteps}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="108"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <ContentPresenter Grid.Column="0" Content="{Binding Status}" ContentTemplate="{StaticResource TestStatusBadgeTemplate}"/>
+
+                                        <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Priority, StringFormat='{}Step {0}'}" FontSize="11.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                        </StackPanel>
+
+                                        <!-- Penalty badge hidden unless step actually fails or warns -->
+                                        <Border Grid.Column="2"
+                                                Visibility="{Binding Status, Converter={StaticResource FailWarnVis}}"
+                                                Background="{Binding Status, Converter={StaticResource StatusToBgBrush}}"
+                                                BorderBrush="{Binding Status, Converter={StaticResource StatusToBorderBrush}}"
+                                                BorderThickness="1" CornerRadius="5" Padding="8,3" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Weight, StringFormat='-{0} pts'}" FontSize="11.5" FontFamily="{StaticResource MonoFontFamily}" FontWeight="SemiBold" Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}"/>
+                                        </Border>
+                                    </Grid>
                                 </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
 
-                                <StackPanel Grid.Column="1" Margin="12,0,16,0" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Priority, StringFormat='{}P{0}'}" FontSize="11" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                        </Border>
-                                        <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"/>
-                                        <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding KindLabel}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"/>
-                                        </Border>
-                                        <Border Background="{StaticResource AccentOrangeMutedBrush}" BorderBrush="{StaticResource AccentOrangeBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Weight, StringFormat='-{0} pts'}" FontSize="11" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource AccentOrangeTextBrush}"/>
-                                        </Border>
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding Summary}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                                </StackPanel>
+            <!-- GROUP 2: Interactive Checks (P4–P10) — Click any row for guided prompt -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <StackPanel Margin="0,0,0,12">
+                        <TextBlock Text="Stage 2 · Interactive &amp; Peripheral Checks" Style="{StaticResource CardHeaderStyle}"/>
+                        <TextBlock Text="Click any step below to open a guided confirmation prompt or run its full test." FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
 
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Content="{Binding DataContext.OpenTestLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            Visibility="{Binding DeviceTarget, Converter={StaticResource NullToVis}}"
-                                            Command="{Binding DataContext.OpenDeviceTestCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}"
-                                            Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" MinHeight="30" Margin="0,0,6,0"/>
-                                    <Button Content="{Binding DataContext.PassLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            Command="{Binding DataContext.SetStepStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding Id, StringFormat='{}{0}|Pass'}"
-                                            Tag="{Binding Status}"
-                                            Style="{StaticResource PassActionButtonStyle}" Padding="10,5" MinHeight="30" Margin="0,0,6,0"/>
-                                    <Button Content="{Binding DataContext.FailLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            Command="{Binding DataContext.SetStepStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding Id, StringFormat='{}{0}|Fail'}"
-                                            Tag="{Binding Status}"
-                                            Style="{StaticResource FailActionButtonStyle}" Padding="10,5" MinHeight="30" Margin="0,0,6,0"/>
-                                    <Button Content="{Binding DataContext.SkipLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            Command="{Binding DataContext.SetStepStatusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding Id, StringFormat='{}{0}|Skip'}"
-                                            Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" MinHeight="30"/>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding InteractiveSteps}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="108"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <ContentPresenter Grid.Column="0" Content="{Binding Status}" ContentTemplate="{StaticResource TestStatusBadgeTemplate}"/>
+
+                                        <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Priority, StringFormat='{}Step {0}'}" FontSize="11.5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                                <Border Visibility="{Binding Status, Converter={StaticResource FailWarnVis}}"
+                                                        Background="{Binding Status, Converter={StaticResource StatusToBgBrush}}"
+                                                        BorderBrush="{Binding Status, Converter={StaticResource StatusToBorderBrush}}"
+                                                        BorderThickness="1" CornerRadius="5" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Weight, StringFormat='-{0} pts'}" FontSize="11" FontFamily="{StaticResource MonoFontFamily}" FontWeight="SemiBold" Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="Verify"
+                                                    Command="{Binding DataContext.OpenInteractivePromptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Style="{StaticResource SecondaryButtonStyle}" Padding="12,5" MinHeight="30" Margin="0,0,6,0"/>
+                                            <Button Content="{Binding DataContext.OpenTestLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    Visibility="{Binding DeviceTarget, Converter={StaticResource NullToVis}}"
+                                                    Command="{Binding DataContext.OpenDeviceTestCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" MinHeight="30"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -6,28 +6,34 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Themes/DarkTheme.xaml"/>
+                <ResourceDictionary Source="Themes/Colors.xaml"/>
+                <ResourceDictionary Source="Themes/Styles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
             <conv:InverseBoolConverter x:Key="InverseBool"/>
             <conv:NullToVisibilityConverter x:Key="NullToVis"/>
             <conv:StatusToBrushConverter x:Key="StatusToBrush"/>
             <conv:StatusToBgBrushConverter x:Key="StatusToBgBrush"/>
+            <conv:StatusToBorderBrushConverter x:Key="StatusToBorderBrush"/>
+            <conv:StatusToCardBorderBrushConverter x:Key="StatusToCardBorderBrush"/>
+            <conv:StatusToLabelConverter x:Key="StatusToLabel"/>
             <conv:VerdictToBrushConverter x:Key="VerdictToBrush"/>
             <conv:VerdictToBgBrushConverter x:Key="VerdictToBgBrush"/>
             <conv:EqualsToBoolConverter x:Key="EqBool"/>
             <conv:EqualsToVisibilityConverter x:Key="EqVis"/>
             <conv:PositiveIntToVisibilityConverter x:Key="CountVis"/>
             <conv:ZeroIntToVisibilityConverter x:Key="ZeroVis"/>
+            <conv:PercentToArcGeometryConverter x:Key="PercentToArc"/>
+            <conv:FailedOrWarnToVisibilityConverter x:Key="FailWarnVis"/>
 
             <DataTemplate x:Key="TestStatusBadgeTemplate" DataType="{x:Type models:TestStatus}">
                 <Border Background="{Binding Converter={StaticResource StatusToBgBrush}}"
-                        BorderBrush="{Binding Converter={StaticResource StatusToBrush}}"
-                        BorderThickness="1" CornerRadius="4" Padding="9,4"
+                        BorderBrush="{Binding Converter={StaticResource StatusToBorderBrush}}"
+                        BorderThickness="1" CornerRadius="5" Padding="9,4"
                         HorizontalAlignment="Left" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="7" Height="7" Fill="{Binding Converter={StaticResource StatusToBrush}}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock Text="{Binding}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding Converter={StaticResource StatusToBrush}}"/>
+                        <Ellipse Width="6" Height="6" Fill="{Binding Converter={StaticResource StatusToBrush}}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="{Binding Converter={StaticResource StatusToLabel}}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding Converter={StaticResource StatusToBrush}}"/>
                     </StackPanel>
                 </Border>
             </DataTemplate>
@@ -35,9 +41,9 @@
             <Style x:Key="PassActionButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Static models:TestStatus.Passed}">
-                        <Setter Property="Background" Value="{StaticResource StatusPassBgBrush}"/>
-                        <Setter Property="BorderBrush" Value="{StaticResource StatusPassBrush}"/>
-                        <Setter Property="Foreground" Value="{StaticResource StatusPassBrush}"/>
+                        <Setter Property="Background" Value="{DynamicResource StatusPassBgBrush}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource StatusPassBrush}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource StatusPassBrush}"/>
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -47,7 +53,7 @@
                     <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Static models:TestStatus.Failed}">
                         <Setter Property="Background" Value="#DC2626"/>
                         <Setter Property="BorderBrush" Value="#F87171"/>
-                        <Setter Property="Foreground" Value="#FFFFFF"/>
+                        <Setter Property="Foreground" Value="#F4F4F5"/>
                     </DataTrigger>
                 </Style.Triggers>
             </Style>

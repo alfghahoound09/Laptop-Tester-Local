@@ -11,7 +11,7 @@ public partial class DeviceHubView : UserControl
     public DeviceHubView()
     {
         InitializeComponent();
-        TouchpadCanvas.DefaultDrawingAttributes.Color = Color.FromRgb(255, 133, 61);
+        TouchpadCanvas.DefaultDrawingAttributes.Color = Color.FromRgb(52, 211, 153);
         TouchpadCanvas.DefaultDrawingAttributes.Width = 2.5;
         TouchpadCanvas.DefaultDrawingAttributes.Height = 2.5;
     }

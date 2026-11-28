@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
-            <Grid Margin="0,0,0,16">
+            <!-- Header with Consolidated Export Split-Button -->
+            <Grid Margin="0,0,0,18">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -13,40 +14,76 @@
                     <TextBlock Text="{Binding ExportStatus}" Style="{StaticResource PageSubtitleStyle}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="Refresh" Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
-                    <Button Content="{Binding SaveBtnText}" Command="{Binding SaveSessionCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
-                    <Button Content="{Binding ExportJsonBtnText}" Command="{Binding ExportJsonCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
-                    <Button Content="{Binding ExportHtmlBtnText}" Command="{Binding ExportHtmlCommand}" Style="{StaticResource PrimaryButtonStyle}"/>
+                    <Button Content="{Binding SaveBtnText}" Command="{Binding SaveSessionCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0"/>
+
+                    <!-- Consolidated Split Export Button (Primary: PDF/HTML + Dropdown: Export JSON / Refresh) -->
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="{Binding ExportHtmlBtnText}"
+                                Command="{Binding ExportHtmlCommand}"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Padding="16,8"/>
+                        <Button x:Name="ExportMoreBtn"
+                                Click="ExportMoreBtn_Click"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Width="34" Padding="0" Margin="4,0,0,0"
+                                HorizontalContentAlignment="Center"
+                                ToolTip="More Export Options"
+                                AutomationProperties.Name="More Export Options">
+                            <Path Data="{StaticResource IconChevronDown}" Fill="{DynamicResource TextPrimaryBrush}" Width="12" Height="12" Stretch="Uniform"/>
+                            <Button.ContextMenu>
+                                <ContextMenu Placement="Bottom">
+                                    <MenuItem Header="{Binding ExportJsonBtnText}" Command="{Binding ExportJsonCommand}"/>
+                                    <MenuItem Header="Refresh Summary" Command="{Binding RefreshCommand}"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                    </StackPanel>
                 </StackPanel>
             </Grid>
 
+            <!-- Score & Technician Notes Card -->
             <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Border Background="{Binding VerdictBand, Converter={StaticResource VerdictToBgBrush}}"
+
+                    <!-- Final /100 Score ONLY when all 10 checks completed -->
+                    <Border Visibility="{Binding IsCompleteSession, Converter={StaticResource BoolToVis}}"
+                            Background="{Binding VerdictBand, Converter={StaticResource VerdictToBgBrush}}"
                             BorderBrush="{Binding VerdictBand, Converter={StaticResource VerdictToBrush}}"
-                            BorderThickness="1" CornerRadius="8" Padding="20,10" Margin="0,0,18,0" VerticalAlignment="Center">
+                            BorderThickness="1" CornerRadius="8" Padding="20,12" Margin="0,0,18,0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Score}" FontSize="30" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{Binding VerdictBand, Converter={StaticResource VerdictToBrush}}"/>
-                            <TextBlock Text=" / 100" FontSize="14" VerticalAlignment="Bottom" Margin="2,0,0,5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <TextBlock Text="{Binding Score}" FontSize="28" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{Binding VerdictBand, Converter={StaticResource VerdictToBrush}}"/>
+                            <TextBlock Text=" / 100" FontSize="13.5" VerticalAlignment="Bottom" Margin="2,0,0,5" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </StackPanel>
                     </Border>
+
+                    <!-- Neutral In-Progress Pill when < 10 checks completed -->
+                    <Border Visibility="{Binding IsCompleteSession, Converter={StaticResource BoolToVis}, ConverterParameter=invert}"
+                            Background="{DynamicResource BgElevatedBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1" CornerRadius="8" Padding="18,12" Margin="0,0,18,0" VerticalAlignment="Center">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding ProgressLabel}" FontSize="16" FontWeight="SemiBold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Checks done" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding VerdictText}" FontSize="17" FontWeight="SemiBold"/>
-                        <TextBlock Text="Notes / Technician Remarks" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,8,0,4"/>
-                        <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource DarkTextBoxStyle}" ToolTip="Report notes"/>
+                        <TextBlock Text="{Binding DisplayHeadline}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="Technician Notes" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,10,0,5"/>
+                        <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NeutralTextBoxStyle}" ToolTip="Optional inspection remarks"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
             <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="RECORDED DIAGNOSTIC RESULTS" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,10"/>
+                    <TextBlock Text="Diagnostic Results" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,12"/>
                     <Border Style="{StaticResource SubCardBorderStyle}" Visibility="{Binding Results.Count, Converter={StaticResource ZeroVis}}">
-                        <TextBlock Text="No diagnostic checks recorded in this session yet." Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock Text="No diagnostic checks recorded in this session yet." Foreground="{DynamicResource TextSecondaryBrush}"/>
                     </Border>
                     <ItemsControl ItemsSource="{Binding Results}">
                         <ItemsControl.ItemTemplate>
@@ -54,18 +91,13 @@
                                 <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,8">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="105"/>
+                                            <ColumnDefinition Width="108"/>
                                             <ColumnDefinition Width="220"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Background="{Binding Status, Converter={StaticResource StatusToBgBrush}}" BorderBrush="{Binding Status, Converter={StaticResource StatusToBrush}}" BorderThickness="1" CornerRadius="4" Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                            <StackPanel Orientation="Horizontal">
-                                                <Ellipse Width="7" Height="7" Fill="{Binding Status, Converter={StaticResource StatusToBrush}}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                                <TextBlock Text="{Binding Status}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}"/>
-                                            </StackPanel>
-                                        </Border>
+                                        <ContentPresenter Grid.Column="0" Content="{Binding Status}" ContentTemplate="{StaticResource TestStatusBadgeTemplate}"/>
                                         <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding Summary}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Summary}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -76,15 +108,15 @@
 
             <Border Style="{StaticResource CardBorderStyle}" Visibility="{Binding Deductions.Count, Converter={StaticResource CountVis}}">
                 <StackPanel>
-                    <TextBlock Text="SCORE DEDUCTIONS" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,10"/>
+                    <TextBlock Text="Score Deductions" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,12"/>
                     <ItemsControl ItemsSource="{Binding Deductions}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="{StaticResource StatusFailBgBrush}" BorderBrush="{StaticResource StatusFailBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,8">
+                                <Border Background="{DynamicResource StatusFailBgBrush}" BorderBrush="{DynamicResource StatusFailBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
                                     <TextBlock TextWrapping="Wrap">
-                                        <Run Text="{Binding PointsDeducted, StringFormat='-{0} pts · ', Mode=OneWay}" Foreground="{StaticResource StatusFailBrush}" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}"/>
+                                        <Run Text="{Binding PointsDeducted, StringFormat='-{0} pts · ', Mode=OneWay}" Foreground="{DynamicResource StatusFailBrush}" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}"/>
                                         <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold"/>
-                                        <Run Text=": "/><Run Text="{Binding Reason, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        <Run Text=": "/><Run Text="{Binding Reason, Mode=OneWay}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </TextBlock>
                                 </Border>
                             </DataTemplate>

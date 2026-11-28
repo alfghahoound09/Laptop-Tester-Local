@@ -147,6 +147,28 @@ public sealed class DeviceHubViewModelTests
         }
     }
 
+    [Fact]
+    public void SequentialDeviceRun_WalksAllNineSectionsAndReturnsToHub()
+    {
+        var (vm, _) = CreateSut();
+        using (vm)
+        {
+            Assert.False(vm.IsSequentialRun);
+            vm.StartSequentialRunCommand.Execute(null);
+            Assert.True(vm.IsSequentialRun);
+            Assert.Equal("Keyboard", vm.ActiveSection);
+            Assert.Contains("1 of 9", vm.SequentialStepLabel);
+
+            vm.NextSequentialStepCommand.Execute(null);
+            Assert.Equal("Display", vm.ActiveSection);
+            Assert.Contains("2 of 9", vm.SequentialStepLabel);
+
+            vm.StopSequentialRunCommand.Execute(null);
+            Assert.False(vm.IsSequentialRun);
+            Assert.Equal("Hub", vm.ActiveSection);
+        }
+    }
+
     [SkippableFact]
     [Trait("Category", "Hardware")]
     public void SelectSection_Display_EnumeratesAttachedDisplays()

@@ -7,8 +7,8 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Windows 11 Pivot Sub-Navigation Strip -->
-        <Border Grid.Row="0" Background="{StaticResource BgCardBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="6" HorizontalAlignment="Left" Margin="0,0,0,16">
+        <!-- Pivot Sub-Navigation Strip -->
+        <Border Grid.Row="0" Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="5" HorizontalAlignment="Left" Margin="0,0,0,18">
             <StackPanel Orientation="Horizontal">
                 <RadioButton Style="{StaticResource SubTabRadioStyle}" Content="{Binding TabHardwareLabel}" IsChecked="{Binding ActiveSubTab, Converter={StaticResource EqBool}, ConverterParameter=Hardware, Mode=OneWay}" Command="{Binding SelectSubTabCommand}" CommandParameter="Hardware"/>
                 <RadioButton Style="{StaticResource SubTabRadioStyle}" Content="{Binding TabAntiFakeLabel}" IsChecked="{Binding ActiveSubTab, Converter={StaticResource EqBool}, ConverterParameter=AntiFake, Mode=OneWay}" Command="{Binding SelectSubTabCommand}" CommandParameter="AntiFake"/>
@@ -35,22 +35,22 @@
                     </Grid>
 
                     <UniformGrid Columns="3" Margin="0,0,0,14">
-                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,10,0">
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,12,0">
                             <StackPanel>
-                                <TextBlock Text="PROCESSOR (CPU)" Style="{StaticResource SectionEyebrowStyle}"/>
+                                <TextBlock Text="Processor (CPU)" Style="{StaticResource SectionLabelStyle}"/>
                                 <TextBlock Text="{Binding HardwareReport.Cpu.Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,4"/>
-                                <TextBlock Style="{StaticResource MonoDataStyle}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5">
+                                <TextBlock Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}">
                                     <Run Text="{Binding HardwareReport.Cpu.Cores, Mode=OneWay}"/><Run Text="C / "/>
                                     <Run Text="{Binding HardwareReport.Cpu.Threads, Mode=OneWay}"/><Run Text="T · "/>
                                     <Run Text="{Binding HardwareReport.Cpu.MaxClockMhz, Mode=OneWay}"/><Run Text=" MHz"/>
                                 </TextBlock>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,10,0">
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,12,0">
                             <StackPanel>
-                                <TextBlock Text="MEMORY (RAM)" Style="{StaticResource SectionEyebrowStyle}"/>
+                                <TextBlock Text="Memory (RAM)" Style="{StaticResource SectionLabelStyle}"/>
                                 <TextBlock Text="{Binding HardwareReport.Summary.RamSummary}" FontSize="15" FontWeight="SemiBold" Margin="0,6,0,4"/>
-                                <TextBlock Style="{StaticResource MonoDataStyle}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5">
+                                <TextBlock Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}">
                                     <Run Text="Slots: "/><Run Text="{Binding HardwareReport.Ram.UsedSlots, Mode=OneWay}"/><Run Text="/"/><Run Text="{Binding HardwareReport.Ram.TotalSlots, Mode=OneWay}"/>
                                     <Run Text=" · Usable: "/><Run Text="{Binding HardwareReport.Ram.UsableGb, Mode=OneWay}"/><Run Text=" GB"/>
                                 </TextBlock>
@@ -58,16 +58,16 @@
                         </Border>
                         <Border Style="{StaticResource CardBorderStyle}">
                             <StackPanel>
-                                <TextBlock Text="GRAPHICS &amp; SCREEN" Style="{StaticResource SectionEyebrowStyle}"/>
+                                <TextBlock Text="Graphics &amp; Screen" Style="{StaticResource SectionLabelStyle}"/>
                                 <TextBlock Text="{Binding HardwareReport.Summary.GpuSummary}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,4"/>
-                                <TextBlock Text="{Binding HardwareReport.Summary.DisplaySummary}" Style="{StaticResource MonoDataStyle}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5"/>
+                                <TextBlock Text="{Binding HardwareReport.Summary.DisplaySummary}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </StackPanel>
                         </Border>
                     </UniformGrid>
 
                     <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="GRAPHICS CARDS (INTEGRATED &amp; DEDICATED GPU)" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Graphics Adapters" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,12"/>
                             <ItemsControl ItemsSource="{Binding Gpus}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -77,14 +77,14 @@
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="120"/>
                                                     <ColumnDefinition Width="95"/>
-                                                    <ColumnDefinition Width="120"/>
+                                                    <ColumnDefinition Width="130"/>
                                                     <ColumnDefinition Width="105"/>
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding AdapterType}" Foreground="{StaticResource AccentOrangeTextBrush}" FontWeight="SemiBold"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding AdapterType}" Foreground="{DynamicResource TextSecondaryBrush}" FontWeight="Medium"/>
                                                 <TextBlock Grid.Column="2" Text="{Binding VramGb, StringFormat='{}{0:0.##} GB'}" Style="{StaticResource MonoDataStyle}"/>
-                                                <TextBlock Grid.Column="3" Text="{Binding DriverVersion}" Style="{StaticResource MonoDataStyle}" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Grid.Column="4" Text="{Binding Resolution}" Style="{StaticResource MonoDataStyle}" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding DriverVersion}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Grid.Column="4" Text="{Binding Resolution}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -95,7 +95,7 @@
 
                     <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="INSTALLED RAM STICKS (MEMORY MODULES)" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Installed Memory Modules" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,12"/>
                             <ItemsControl ItemsSource="{Binding RamModules}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -109,8 +109,8 @@
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0" Text="{Binding Slot}" FontWeight="SemiBold"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding CapacityGb, StringFormat='{}{0:0.#} GB'}" Style="{StaticResource MonoDataStyle}"/>
-                                                <TextBlock Grid.Column="2" Text="{Binding SpeedMhz, StringFormat='{}{0} MHz'}" Style="{StaticResource MonoDataStyle}" Foreground="{StaticResource AccentOrangeTextBrush}" FontWeight="SemiBold"/>
-                                                <TextBlock Grid.Column="3" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis">
+                                                <TextBlock Grid.Column="2" Text="{Binding SpeedMhz, StringFormat='{}{0} MHz'}" Style="{StaticResource MonoDataStyle}" FontWeight="SemiBold"/>
+                                                <TextBlock Grid.Column="3" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis">
                                                     <Run Text="{Binding MemoryType, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Manufacturer, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding PartNumber, Mode=OneWay}"/>
                                                 </TextBlock>
                                             </Grid>
@@ -129,7 +129,7 @@
                         </Grid.ColumnDefinitions>
                         <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
                             <StackPanel>
-                                <TextBlock Text="STORAGE DRIVES (SSD / HDD)" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,10"/>
+                                <TextBlock Text="Storage Drives" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,12"/>
                                 <ItemsControl ItemsSource="{Binding Drives}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -139,14 +139,14 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="110"/>
                                                         <ColumnDefinition Width="90"/>
-                                                        <ColumnDefinition Width="100"/>
+                                                        <ColumnDefinition Width="90"/>
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Grid.Column="0" Text="{Binding Model}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
-                                                    <TextBlock Grid.Column="1" Foreground="{StaticResource TextSecondaryBrush}">
+                                                    <TextBlock Grid.Column="1" Foreground="{DynamicResource TextSecondaryBrush}">
                                                         <Run Text="{Binding InterfaceType, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding MediaCategory, Mode=OneWay}"/>
                                                     </TextBlock>
                                                     <TextBlock Grid.Column="2" Text="{Binding SizeGb, StringFormat='{}{0:0.#} GB'}" Style="{StaticResource MonoDataStyle}" FontWeight="SemiBold"/>
-                                                    <TextBlock Grid.Column="3" Text="{Binding HealthStatus}" Foreground="{StaticResource StatusPassBrush}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                                    <TextBlock Grid.Column="3" Text="{Binding HealthStatus}" Foreground="{DynamicResource StatusPassBrush}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -157,7 +157,7 @@
 
                         <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
                             <StackPanel>
-                                <TextBlock Text="SCREEN PANEL DETAILS (BUILT-IN EDID)" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,10"/>
+                                <TextBlock Text="Display Panel Details" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,12"/>
                                 <ItemsControl ItemsSource="{Binding Displays}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -166,8 +166,8 @@
                                                     <TextBlock FontWeight="SemiBold">
                                                         <Run Text="{Binding PanelManufacturer, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding PanelModel, Mode=OneWay}"/>
                                                     </TextBlock>
-                                                    <TextBlock Style="{StaticResource MonoDataStyle}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0">
-                                                        <Run Text="{Binding WidthPx, Mode=OneWay}"/><Run Text="x"/><Run Text="{Binding HeightPx, Mode=OneWay}"/>
+                                                    <TextBlock Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0">
+                                                        <Run Text="{Binding WidthPx, Mode=OneWay}"/><Run Text="×"/><Run Text="{Binding HeightPx, Mode=OneWay}"/>
                                                         <Run Text=" @ "/><Run Text="{Binding RefreshRateHz, Mode=OneWay}"/><Run Text="Hz · "/>
                                                         <Run Text="{Binding AspectRatio, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding BitsPerPixel, Mode=OneWay}"/><Run Text="-bit"/>
                                                     </TextBlock>
@@ -181,7 +181,7 @@
                     </Grid>
                 </StackPanel>
 
-                <!-- 2. ANTI-FAKE 3-SOURCE AUDIT -->
+                <!-- 2. GENUINE PART AUDIT (Windows vs. BIOS Firmware) -->
                 <StackPanel Visibility="{Binding ActiveSubTab, Converter={StaticResource EqVis}, ConverterParameter=AntiFake}">
                     <Grid Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>
@@ -189,8 +189,8 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Text="Genuine Hardware Audit (Anti-Fake)" Style="{StaticResource PageTitleStyle}"/>
-                            <TextBlock Text="Compares Windows specs, the Registry, and BIOS firmware to detect edited specs or HDDs disguised as SSDs" Style="{StaticResource PageSubtitleStyle}"/>
+                            <TextBlock Text="Genuine Part Audit" Style="{StaticResource PageTitleStyle}"/>
+                            <TextBlock Text="Compares Windows specs, Registry, and BIOS firmware to detect edited parts or relabeled drives" Style="{StaticResource PageSubtitleStyle}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Content="Run Genuine Spec Check" Command="{Binding RunAntiFakeScanCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" Style="{StaticResource PrimaryButtonStyle}" VerticalAlignment="Center"/>
                     </Grid>
@@ -198,17 +198,17 @@
                     <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
                         <StackPanel Orientation="Horizontal">
                             <Border Background="{Binding AntiFakeIsClean, Converter={StaticResource StatusToBgBrush}}"
-                                    BorderBrush="{Binding AntiFakeIsClean, Converter={StaticResource StatusToBrush}}"
+                                    BorderBrush="{Binding AntiFakeIsClean, Converter={StaticResource StatusToBorderBrush}}"
                                     BorderThickness="1" CornerRadius="12" Width="24" Height="24" Margin="0,0,12,0">
-                                <Ellipse Width="9" Height="9" Fill="{Binding AntiFakeIsClean, Converter={StaticResource StatusToBrush}}"/>
+                                <Ellipse Width="8" Height="8" Fill="{Binding AntiFakeIsClean, Converter={StaticResource StatusToBrush}}"/>
                             </Border>
-                            <TextBlock Text="{Binding AntiFakeBannerText}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding AntiFakeBannerText}" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
 
                     <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="SPEC COMPARISON: WINDOWS vs. BIOS FIRMWARE" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,12"/>
+                            <TextBlock Text="Windows vs. BIOS Firmware Comparison" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,14"/>
                             <Grid Margin="12,0,12,8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="120"/>
@@ -217,11 +217,11 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="180"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="PART" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}"/>
-                                <TextBlock Grid.Column="1" Text="WINDOWS REPORTS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}"/>
-                                <TextBlock Grid.Column="2" Text="REGISTRY / OS API" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}"/>
-                                <TextBlock Grid.Column="3" Text="BIOS FIRMWARE" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}"/>
-                                <TextBlock Grid.Column="4" Text="RESULT" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}"/>
+                                <TextBlock Grid.Column="0" Text="Component" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}"/>
+                                <TextBlock Grid.Column="1" Text="Windows Reports" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}"/>
+                                <TextBlock Grid.Column="2" Text="Registry / OS" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}"/>
+                                <TextBlock Grid.Column="3" Text="BIOS Firmware" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}"/>
+                                <TextBlock Grid.Column="4" Text="Status" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}"/>
                             </Grid>
                             <ItemsControl ItemsSource="{Binding Comparisons}">
                                 <ItemsControl.ItemTemplate>
@@ -236,10 +236,10 @@
                                                     <ColumnDefinition Width="180"/>
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0" Text="{Binding Component}" FontWeight="SemiBold"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding WmiValue}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,10,0"/>
-                                                <TextBlock Grid.Column="2" Text="{Binding RegistryValue}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,10,0"/>
-                                                <TextBlock Grid.Column="3" Text="{Binding SmbiosValue}" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,10,0"/>
-                                                <Border Grid.Column="4" Background="{Binding IsConsistent, Converter={StaticResource StatusToBgBrush}}" BorderBrush="{Binding IsConsistent, Converter={StaticResource StatusToBrush}}" BorderThickness="1" CornerRadius="4" Padding="8,4" VerticalAlignment="Center">
+                                                <TextBlock Grid.Column="1" Text="{Binding WmiValue}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding RegistryValue}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding SmbiosValue}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                                                <Border Grid.Column="4" Background="{Binding IsConsistent, Converter={StaticResource StatusToBgBrush}}" BorderBrush="{Binding IsConsistent, Converter={StaticResource StatusToBorderBrush}}" BorderThickness="1" CornerRadius="5" Padding="8,4" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Note}" Foreground="{Binding IsConsistent, Converter={StaticResource StatusToBrush}}" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                                 </Border>
                                             </Grid>
@@ -252,14 +252,14 @@
 
                     <Border Style="{StaticResource CardBorderStyle}" Visibility="{Binding Indicators.Count, Converter={StaticResource CountVis}}">
                         <StackPanel>
-                            <TextBlock Text="DETECTED INDICATORS" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Detected Warnings" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,10"/>
                             <ItemsControl ItemsSource="{Binding Indicators}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="{StaticResource StatusWarnBgBrush}" BorderBrush="{StaticResource StatusWarnBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,8">
+                                        <Border Background="{DynamicResource StatusWarnBgBrush}" BorderBrush="{DynamicResource StatusWarnBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
                                             <StackPanel>
-                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{StaticResource StatusWarnBrush}"/>
-                                                <TextBlock Text="{Binding Description}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource StatusWarnBrush}"/>
+                                                <TextBlock Text="{Binding Description}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>
@@ -269,7 +269,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- 3. BATTERY HEALTH & STRESS TEST -->
+                <!-- 3. BATTERY HEALTH & DRAIN TEST -->
                 <StackPanel Visibility="{Binding ActiveSubTab, Converter={StaticResource EqVis}, ConverterParameter=Battery}">
                     <Grid Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>
@@ -278,7 +278,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel>
                             <TextBlock Text="Battery Health &amp; Drain Test" Style="{StaticResource PageTitleStyle}"/>
-                            <TextBlock Text="Compares current max charge vs. factory design capacity, checks cycle count, and measures drain under load" Style="{StaticResource PageSubtitleStyle}"/>
+                            <TextBlock Text="Compares current max charge against factory design capacity and measures real drain under load" Style="{StaticResource PageSubtitleStyle}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Content="Check Battery" Command="{Binding CheckBatteryCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0"/>
@@ -295,56 +295,56 @@
                         <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
                             <StackPanel>
                                 <UniformGrid Columns="2" Margin="0,0,0,14">
-                                    <Border Background="{StaticResource StatusPassBgBrush}" BorderBrush="{StaticResource StatusPassBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,8,8">
+                                    <Border Background="{Binding BatteryHealthStatus, Converter={StaticResource StatusToBgBrush}}"
+                                            BorderBrush="{Binding BatteryHealthStatus, Converter={StaticResource StatusToBorderBrush}}"
+                                            BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,8,8">
                                         <StackPanel HorizontalAlignment="Center">
-                                            <TextBlock Text="BATTERY HEALTH" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
-                                            <TextBlock Text="{Binding BatteryHealthDisplay, FallbackValue=N/A}" FontSize="26" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource StatusPassBrush}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                            <TextBlock Text="Battery Health" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="{Binding BatteryHealthDisplay, FallbackValue=N/A}" FontSize="26" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{Binding BatteryHealthStatus, Converter={StaticResource StatusToBrush}}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Border>
-                                    <Border Background="{StaticResource AccentOrangeMutedBrush}" BorderBrush="{StaticResource AccentOrangeBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,8">
+                                    <Border Style="{StaticResource SubCardBorderStyle}" Padding="14" Margin="0,0,0,8">
                                         <StackPanel HorizontalAlignment="Center">
-                                            <TextBlock Text="CHARGE CYCLES" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
-                                            <TextBlock Text="{Binding Battery.CycleDisplay, FallbackValue=N/A}" FontSize="22" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource AccentOrangeTextBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
-                                            <TextBlock Text="{Binding Battery.CycleSource, FallbackValue=Pending}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                            <TextBlock Text="Charge Cycles" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="{Binding BatteryCycleFriendlyDisplay}" FontSize="20" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,8,0">
                                         <StackPanel HorizontalAlignment="Center">
-                                            <TextBlock Text="CURRENT MAX CAPACITY" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center"/>
-                                            <TextBlock Text="{Binding Battery.FullChargedCapacityMwh, StringFormat='{}{0} mWh'}" FontSize="16" FontWeight="SemiBold" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                            <TextBlock Text="Current Max Capacity" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Battery.FullChargedCapacityMwh, StringFormat='{}{0} mWh'}" FontSize="15.5" FontWeight="SemiBold" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Style="{StaticResource SubCardBorderStyle}">
                                         <StackPanel HorizontalAlignment="Center">
-                                            <TextBlock Text="CHARGE &amp; POWER DRAW" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center"/>
-                                            <TextBlock FontSize="16" FontWeight="SemiBold" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Center" Margin="0,4,0,0">
-                                                <Run Text="{Binding Battery.ChargePercent, Mode=OneWay}"/><Run Text="% · "/><Run Text="{Binding Battery.RateWatts, StringFormat='{}{0:0.0}W', Mode=OneWay}" Foreground="{StaticResource AccentOrangeTextBrush}"/>
+                                            <TextBlock Text="Charge &amp; Power Draw" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                                            <TextBlock FontSize="15.5" FontWeight="SemiBold" FontFamily="{StaticResource MonoFontFamily}" HorizontalAlignment="Center" Margin="0,4,0,0">
+                                                <Run Text="{Binding Battery.ChargePercent, Mode=OneWay}"/><Run Text="% · "/><Run Text="{Binding Battery.RateWatts, StringFormat='{}{0:0.0}W', Mode=OneWay}"/>
                                             </TextBlock>
                                         </StackPanel>
                                     </Border>
                                 </UniformGrid>
-                                <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap">
-                                    <Run Text="Manufacturer: "/><Run Text="{Binding Battery.Manufacturer, Mode=OneWay}" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"/>
+                                <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap">
+                                    <Run Text="Manufacturer: "/><Run Text="{Binding Battery.Manufacturer, Mode=OneWay}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold"/>
                                     <Run Text="  ·  Design: "/><Run Text="{Binding Battery.DesignedCapacityMwh, Mode=OneWay}"/><Run Text=" mWh"/>
                                     <Run Text="  ·  Voltage: "/><Run Text="{Binding Battery.VoltageVolts, StringFormat='{}{0:0.00}V', Mode=OneWay}"/>
                                 </TextBlock>
-                                <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0">
-                                    <Run Text="Manufacture Date: "/><Run Text="{Binding Battery.ManufactureDate, Mode=OneWay}" Foreground="{StaticResource TextPrimaryBrush}"/>
-                                    <Run Text="  ·  Serial: "/><Run Text="{Binding Battery.SerialNumber, Mode=OneWay}" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0">
+                                    <Run Text="Manufacture Date: "/><Run Text="{Binding Battery.ManufactureDate, Mode=OneWay}" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <Run Text="  ·  Serial: "/><Run Text="{Binding Battery.SerialNumber, Mode=OneWay}" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 </TextBlock>
-                                <TextBlock Text="{Binding Battery.LifecycleNote, Mode=OneWay}" Foreground="{StaticResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
                             </StackPanel>
                         </Border>
 
                         <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
                             <StackPanel>
-                                <TextBlock Text="DRAIN STRESS TEST &amp; CHECKLIST" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,10"/>
-                                <TextBlock Text="{Binding StressStatusText}" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap"/>
-                                <ProgressBar Value="{Binding StressProgressPercent}" Maximum="100" Style="{StaticResource OrangeProgressBarStyle}" Margin="0,0,0,16"/>
+                                <TextBlock Text="30-Second Drain Test &amp; Checklist" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,10"/>
+                                <TextBlock Text="{Binding StressStatusText}" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                                <ProgressBar Value="{Binding StressProgressPercent}" Maximum="100" Style="{StaticResource NeutralProgressBarStyle}" Margin="0,0,0,16"/>
                                 <ItemsControl ItemsSource="{Binding BatteryChecklist}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" Style="{StaticResource DarkCheckBoxStyle}" Margin="0,0,0,10"/>
+                                            <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" Style="{StaticResource NeutralCheckBoxStyle}" Margin="0,0,0,10"/>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -353,16 +353,21 @@
                     </Grid>
                 </StackPanel>
 
-                <!-- 4. THERMAL & BENCHMARK -->
+                <!-- 4. BENCHMARK & THERMALS (Speedometer/Gauge Icon — NO lightning) -->
                 <StackPanel Visibility="{Binding ActiveSubTab, Converter={StaticResource EqVis}, ConverterParameter=Thermal}">
                     <Grid Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="Cooling &amp; Speed Benchmark" Style="{StaticResource PageTitleStyle}"/>
-                            <TextBlock Text="{Binding BenchmarkStatus}" Style="{StaticResource PageSubtitleStyle}"/>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Width="40" Height="40" Margin="0,0,14,0">
+                                <Path Data="{StaticResource IconGauge}" Fill="{DynamicResource TextPrimaryBrush}" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel>
+                                <TextBlock Text="Quick Stress &amp; Speed Benchmark" Style="{StaticResource PageTitleStyle}"/>
+                                <TextBlock Text="{Binding BenchmarkStatus}" Style="{StaticResource PageSubtitleStyle}"/>
+                            </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Content="Check Temperatures" Command="{Binding RefreshThermalCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0"/>
@@ -371,18 +376,18 @@
                     </Grid>
 
                     <UniformGrid Columns="3" Margin="0,0,0,14">
-                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,10,0">
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,12,0">
                             <StackPanel>
-                                <TextBlock Text="CPU COMPUTE SCORE (PRIME MATH)" Style="{StaticResource SectionEyebrowStyle}"/>
-                                <TextBlock Text="{Binding Benchmark.CpuMultiScore, FallbackValue=—, StringFormat='{}Multi-Core: {0:N0}'}" FontSize="22" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource AccentOrangeTextBrush}" Margin="0,8,0,4"/>
-                                <TextBlock Text="{Binding Benchmark.CpuSingleScore, FallbackValue=—, StringFormat='{}Single-Core: {0:N0}'}" Style="{StaticResource MonoDataStyle}" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <TextBlock Text="CPU Compute Score" Style="{StaticResource SectionLabelStyle}"/>
+                                <TextBlock Text="{Binding Benchmark.CpuMultiScore, FallbackValue=—, StringFormat='{}Multi-Core: {0:N0}'}" FontSize="21" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,8,0,4"/>
+                                <TextBlock Text="{Binding Benchmark.CpuSingleScore, FallbackValue=—, StringFormat='{}Single-Core: {0:N0}'}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,10,0">
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,12,0">
                             <StackPanel>
-                                <TextBlock Text="RAM &amp; DRIVE SPEED" Style="{StaticResource SectionEyebrowStyle}"/>
-                                <TextBlock Text="{Binding Benchmark.MemoryBandwidthGbPerSec, FallbackValue=—, StringFormat='{}RAM: {0:0.##} GB/s'}" FontSize="22" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Margin="0,8,0,4"/>
-                                <TextBlock Style="{StaticResource MonoDataStyle}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5">
+                                <TextBlock Text="Memory &amp; Drive Speed" Style="{StaticResource SectionLabelStyle}"/>
+                                <TextBlock Text="{Binding Benchmark.MemoryBandwidthGbPerSec, FallbackValue=—, StringFormat='{}RAM: {0:0.##} GB/s'}" FontSize="21" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Margin="0,8,0,4"/>
+                                <TextBlock Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}">
                                     <Run Text="Drive R/W: "/>
                                     <Run Text="{Binding Benchmark.DiskSeqReadMbPerSec, Mode=OneWay, FallbackValue='—', TargetNullValue='—', StringFormat='{}{0:0.#}'}"/><Run Text=" / "/>
                                     <Run Text="{Binding Benchmark.DiskSeqWriteMbPerSec, Mode=OneWay, FallbackValue='—', TargetNullValue='—', StringFormat='{}{0:0.#}'}"/><Run Text=" MB/s"/>
@@ -391,9 +396,9 @@
                         </Border>
                         <Border Style="{StaticResource CardBorderStyle}">
                             <StackPanel>
-                                <TextBlock Text="TEMPERATURES" Style="{StaticResource SectionEyebrowStyle}"/>
+                                <TextBlock Text="Temperatures" Style="{StaticResource SectionLabelStyle}"/>
                                 <TextBlock Text="{Binding Thermal.CpuPackageC, TargetNullValue='N/A (Run as Admin)', StringFormat='{}CPU: {0:0.#} °C'}" FontSize="20" FontWeight="Bold" FontFamily="{StaticResource MonoFontFamily}" Margin="0,8,0,4"/>
-                                <TextBlock Text="{Binding Thermal.SourceNote}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" FontSize="12"/>
+                                <TextBlock Text="{Binding Thermal.SourceNote}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" FontSize="12"/>
                             </StackPanel>
                         </Border>
                     </UniformGrid>
@@ -424,9 +429,9 @@
                         </Grid.ColumnDefinitions>
                         <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
                             <StackPanel>
-                                <TextBlock Text="HARDWARE DRIVER ERRORS (DEVICE MANAGER)" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,10"/>
+                                <TextBlock Text="Hardware Driver Issues" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,12"/>
                                 <Border Style="{StaticResource SubCardBorderStyle}" Visibility="{Binding DriverIssues.Count, Converter={StaticResource ZeroVis}}">
-                                    <TextBlock Text="No driver problems reported (click 'Check Drivers &amp; Startup' to scan)." Foreground="{StaticResource TextSecondaryBrush}"/>
+                                    <TextBlock Text="No driver problems reported (click 'Check Drivers &amp; Startup' to scan)." Foreground="{DynamicResource TextSecondaryBrush}"/>
                                 </Border>
                                 <ItemsControl ItemsSource="{Binding DriverIssues}">
                                     <ItemsControl.ItemTemplate>
@@ -434,7 +439,7 @@
                                             <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,8">
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding DeviceName}" FontWeight="SemiBold"/>
-                                                    <TextBlock Text="{Binding Description}" Foreground="{StaticResource StatusWarnBrush}" FontSize="12.5" Margin="0,3,0,0"/>
+                                                    <TextBlock Text="{Binding Description}" Foreground="{DynamicResource StatusWarnBrush}" FontSize="12.5" Margin="0,3,0,0"/>
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>
@@ -444,7 +449,7 @@
                         </Border>
                         <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
                             <StackPanel>
-                                <TextBlock Text="APPS THAT START WITH WINDOWS" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,10"/>
+                                <TextBlock Text="Startup Programs" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,12"/>
                                 <ItemsControl ItemsSource="{Binding StartupEntries}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -452,10 +457,10 @@
                                                 <StackPanel>
                                                     <Grid>
                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                                        <TextBlock Text="{Binding RiskLevel}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeTextBrush}"/>
+                                                        <TextBlock Text="{Binding RiskLevel}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                                     </Grid>
-                                                    <TextBlock Text="{Binding Location}" Foreground="{StaticResource AccentOrangeTextBrush}" FontSize="11.5" Margin="0,2,0,2"/>
-                                                    <TextBlock Text="{Binding Command}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Location}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" Margin="0,2,0,2"/>
+                                                    <TextBlock Text="{Binding Command}" FontFamily="{StaticResource MonoFontFamily}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>

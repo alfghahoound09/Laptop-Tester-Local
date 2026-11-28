@@ -65,7 +65,7 @@ public sealed record PreparedUpdate(
     string InstallDirectory,
     bool Sha256Verified);
 
-/// <summary>Persisted local updater preferences stored under LocalAppData.</summary>
+/// <summary>Persisted local updater and UI preferences stored under LocalAppData.</summary>
 public sealed class UpdaterSettings
 {
     public bool AutoCheckOnStartup { get; set; } = true;
@@ -73,4 +73,6 @@ public sealed class UpdaterSettings
     public DateTimeOffset? LastCheckedAt { get; set; }
     public string? InstalledHotfixCommit { get; set; }
     public string? InstalledHotfixSha256 { get; set; }
+    public string ThemeMode { get; set; } = "Dark";
+    public string Language { get; set; } = "en";
 }

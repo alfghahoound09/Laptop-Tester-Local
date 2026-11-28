@@ -81,5 +81,73 @@ public sealed class SettingsViewModelTests
         var saved = updater.LoadSettings();
         Assert.False(saved.AutoCheckOnStartup);
         Assert.Equal("test-pat-123", saved.GitHubToken);
+
+        // Theme & Language preferences persist cleanly
+        vm.SetThemeCommand.Execute("Light");
+        vm.SetLanguageCommand.Execute("vi");
+        saved = updater.LoadSettings();
+        Assert.Equal("Light", saved.ThemeMode);
+        Assert.Equal("vi", saved.Language);
+        Assert.Equal("Cài đặt", vm.TitleText);
+    }
+
+    [Fact]
+    public void FormatReleaseNotes_CleansMarkdownAndDeduplicatesFullChangelog()
+    {
+        string raw = """
+            ## What's New in v2.0
+            - **Monochrome Dark UI** with Light Mode support
+            - Custom `Precision Hinge` app icon
+
+            **Full Changelog**: https://github.com/alfghahoound09/Laptop-Tester-Local/compare/v1.0.1...v2.0.0
+
+            **Full Changelog**: https://github.com/alfghahoound09/Laptop-Tester-Local/compare/v1.0.1...v2.0.0
+            """;
+
+        var (body, url) = SettingsViewModel.FormatReleaseNotes(raw);
+
+        Assert.DoesNotContain("**", body);
+        Assert.DoesNotContain("Full Changelog", body);
+        Assert.Contains("What's New in v2.0", body);
+        Assert.Contains("• Monochrome Dark UI with Light Mode support", body);
+        Assert.Equal("https://github.com/alfghahoound09/Laptop-Tester-Local/compare/v1.0.1...v2.0.0", url);
+    }
+
+    [Fact]
+    public async Task HistoryViewModel_AutoSelectsNewestSavedSessionOnLoad()
+    {
+        using var dir = new TempDirectory();
+        var history = new HistoryReportService(dir.Path);
+        await history.SaveSessionAsync(new Core.Models.QuickTestSession(
+            "sess0001",
+            DateTimeOffset.UtcNow.AddMinutes(-5),
+            "ThinkPad X1",
+            "Core i7",
+            "16 GB",
+            "512 GB NVMe",
+            94,
+            Core.Models.VerdictBand.Good,
+            [],
+            [],
+            "Older run"));
+        await history.SaveSessionAsync(new Core.Models.QuickTestSession(
+            "sess0002",
+            DateTimeOffset.UtcNow,
+            "Dell XPS 15",
+            "Core i9",
+            "32 GB",
+            "1 TB NVMe",
+            88,
+            Core.Models.VerdictBand.Good,
+            [],
+            [],
+            "Newest run"));
+
+        var vm = new HistoryViewModel(history, new LocalizationService());
+        await vm.LoadAsync();
+
+        Assert.Equal(2, vm.Sessions.Count);
+        Assert.NotNull(vm.SelectedSession);
+        Assert.Equal(vm.Sessions[0].Id, vm.SelectedSession!.Id);
     }
 }

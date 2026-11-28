@@ -45,7 +45,15 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
     private double _latestMicLevel;
     private int _micDispatchQueued;
 
+    private static readonly string[] SequentialOrder =
+    [
+        "Keyboard", "Display", "Touchpad", "Audio", "USB", "Connectivity", "Camera", "Charger", "Physical"
+    ];
+
     [ObservableProperty] private string _activeSection = "Hub";
+    [ObservableProperty] private bool _isSequentialRun;
+    [ObservableProperty] private string _sequentialStepLabel = "";
+    [ObservableProperty] private string _sequentialNextLabel = "Next Test →";
 
     // Immediate live status badges per device test
     [ObservableProperty] private TestStatus _keyboardStatus = TestStatus.Pending;
@@ -173,9 +181,55 @@ public partial class DeviceHubViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    public void StartSequentialRun()
+    {
+        IsSequentialRun = true;
+        SelectSection(SequentialOrder[0]);
+    }
+
+    [RelayCommand]
+    public void NextSequentialStep()
+    {
+        int idx = Array.FindIndex(SequentialOrder, s => s.Equals(ActiveSection, StringComparison.OrdinalIgnoreCase));
+        if (idx >= 0 && idx + 1 < SequentialOrder.Length)
+        {
+            SelectSection(SequentialOrder[idx + 1]);
+        }
+        else
+        {
+            IsSequentialRun = false;
+            SequentialStepLabel = "";
+            SelectSection("Hub");
+        }
+    }
+
+    [RelayCommand]
+    public void StopSequentialRun()
+    {
+        IsSequentialRun = false;
+        SequentialStepLabel = "";
+        SelectSection("Hub");
+    }
+
+    [RelayCommand]
     public void SelectSection(string section)
     {
         ActiveSection = section;
+        if (section == "Hub")
+        {
+            IsSequentialRun = false;
+            SequentialStepLabel = "";
+        }
+        else if (IsSequentialRun)
+        {
+            int idx = Array.FindIndex(SequentialOrder, s => s.Equals(section, StringComparison.OrdinalIgnoreCase));
+            if (idx >= 0)
+            {
+                SequentialStepLabel = $"Guided Sequence · Test {idx + 1} of {SequentialOrder.Length}";
+                SequentialNextLabel = idx + 1 < SequentialOrder.Length ? "Next Test →" : "Finish Sequence";
+            }
+        }
+
         if (section == "USB")
         {
             _usbService.StartUsbWatcher();

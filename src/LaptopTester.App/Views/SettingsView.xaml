@@ -3,34 +3,95 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
-            <TextBlock Text="{Binding TitleText}" Style="{StaticResource PageTitleStyle}" Margin="0,0,0,16"/>
+            <TextBlock Text="{Binding TitleText}" Style="{StaticResource PageTitleStyle}" Margin="0,0,0,18"/>
 
-            <!-- Software Updates (GitHub Remote In-Place Updater) -->
+            <!-- Appearance & Language Preferences -->
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="Appearance &amp; Language" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,14"/>
+
+                    <!-- Theme Selector (Dark / Light / System) -->
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Theme" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="Switch between monochrome Dark, Light, or match Windows." FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton GroupName="ThemePref" Content="Dark"
+                                             Style="{StaticResource SegmentedRadioStyle}"
+                                             IsChecked="{Binding SelectedTheme, Converter={StaticResource EqBool}, ConverterParameter=Dark, Mode=OneWay}"
+                                             Command="{Binding SetThemeCommand}" CommandParameter="Dark"/>
+                                <RadioButton GroupName="ThemePref" Content="Light"
+                                             Style="{StaticResource SegmentedRadioStyle}"
+                                             IsChecked="{Binding SelectedTheme, Converter={StaticResource EqBool}, ConverterParameter=Light, Mode=OneWay}"
+                                             Command="{Binding SetThemeCommand}" CommandParameter="Light"/>
+                                <RadioButton GroupName="ThemePref" Content="System"
+                                             Style="{StaticResource SegmentedRadioStyle}"
+                                             IsChecked="{Binding SelectedTheme, Converter={StaticResource EqBool}, ConverterParameter=System, Mode=OneWay}"
+                                             Command="{Binding SetThemeCommand}" CommandParameter="System"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="0,0,0,14"/>
+
+                    <!-- Language Selector -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Language" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="Choose the display language for navigation and summaries." FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton GroupName="LangPref" Content="English"
+                                             Style="{StaticResource SegmentedRadioStyle}"
+                                             IsChecked="{Binding SelectedLanguage, Converter={StaticResource EqBool}, ConverterParameter=en, Mode=OneWay}"
+                                             Command="{Binding SetLanguageCommand}" CommandParameter="en"/>
+                                <RadioButton GroupName="LangPref" Content="Tiếng Việt"
+                                             Style="{StaticResource SegmentedRadioStyle}"
+                                             IsChecked="{Binding SelectedLanguage, Converter={StaticResource EqBool}, ConverterParameter=vi, Mode=OneWay}"
+                                             Command="{Binding SetLanguageCommand}" CommandParameter="vi"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Software Updates -->
             <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
                 <StackPanel>
                     <Grid Margin="0,0,0,10">
-                        <TextBlock Text="SOFTWARE UPDATES (GITHUB REMOTE)" Style="{StaticResource SectionEyebrowStyle}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Software Updates" Style="{StaticResource CardHeaderStyle}" VerticalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Border Background="{StaticResource AccentOrangeMutedBrush}" BorderBrush="{StaticResource AccentOrangeBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8,3" Margin="0,0,8,0">
-                                <TextBlock Text="{Binding CurrentVersionText}" FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource AccentOrangeTextBrush}"/>
+                            <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="0,0,8,0">
+                                <TextBlock Text="{Binding CurrentVersionText}" FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                             </Border>
-                            <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="4" Padding="8,3">
-                                <TextBlock Text="{Binding InstallModeBadge}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="5" Padding="8,3">
+                                <TextBlock Text="{Binding InstallModeBadge}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </Border>
                         </StackPanel>
                     </Grid>
 
-                    <TextBlock Text="Check GitHub Releases and apply updates automatically (with SHA-256 verification) without manually downloading or running the installer."
-                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" LineHeight="19"/>
+                    <TextBlock Text="Check GitHub Releases and apply verified updates automatically without manually running an installer."
+                               Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" LineHeight="19"/>
 
                     <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,12">
                         <StackPanel>
                             <Grid>
-                                <TextBlock Text="{Binding UpdateStatusText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,160,0"/>
-                                <TextBlock Text="{Binding LastCheckedText, StringFormat='{}Last checked: {0}'}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding UpdateStatusText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,170,0"/>
+                                <TextBlock Text="{Binding LastCheckedText, StringFormat='{}Last checked: {0}'}" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </Grid>
                             <ProgressBar Value="{Binding UpdateDownloadPercent}" Maximum="100"
-                                         Style="{StaticResource OrangeProgressBarStyle}"
+                                         Style="{StaticResource NeutralProgressBarStyle}"
                                          Margin="0,10,0,0"
                                          Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BoolToVis}}"/>
                         </StackPanel>
@@ -52,29 +113,61 @@
                                 Style="{StaticResource SecondaryButtonStyle}"/>
                     </StackPanel>
 
-                    <Border Style="{StaticResource AccentCardBorderStyle}" Margin="0,0,0,14"
-                            Visibility="{Binding UpdateReleaseNotes, Converter={StaticResource NullToVis}}">
+                    <!-- Clean Formatted Release Notes (No raw **Full Changelog** duplicates) -->
+                    <Border Style="{StaticResource SubCardBorderStyle}" Margin="0,0,0,14"
+                            Visibility="{Binding HasReleaseNotes, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
-                            <TextBlock Text="{Binding AvailableUpdateTag, StringFormat='{}RELEASE NOTES ({0})'}" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,6"/>
-                            <TextBlock Text="{Binding UpdateReleaseNotes}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12.5" TextWrapping="Wrap" LineHeight="19"/>
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock Text="{Binding AvailableUpdateTag, StringFormat='{}Release Notes · {0}'}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                <Button HorizontalAlignment="Right"
+                                        Content="View Full Changelog"
+                                        Command="{Binding OpenChangelogUrlCommand}"
+                                        Visibility="{Binding ReleaseChangelogUrl, Converter={StaticResource NullToVis}}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="10,4" MinHeight="26" FontSize="11.5"/>
+                            </Grid>
+                            <TextBlock Text="{Binding UpdateReleaseNotes}"
+                                       Visibility="{Binding UpdateReleaseNotes, Converter={StaticResource NullToVis}}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" TextWrapping="Wrap" LineHeight="20"/>
                         </StackPanel>
                     </Border>
 
                     <CheckBox Content="Automatically check GitHub for updates when LaptopTester opens"
                               IsChecked="{Binding AutoCheckUpdates}"
-                              Style="{StaticResource DarkCheckBoxStyle}"
-                              Margin="0,0,0,12"/>
+                              Style="{StaticResource NeutralCheckBoxStyle}"/>
+                </StackPanel>
+            </Border>
 
-                    <Grid>
+            <!-- App Permissions & Saved Reports -->
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="{Binding PrivilegeHeader}" Style="{StaticResource CardHeaderStyle}" Margin="0,0,0,8"/>
+                    <TextBlock Text="{Binding PrivilegeText}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding HistoryFolder, StringFormat='{}Saved reports folder: {0}'}" FontFamily="{StaticResource MonoFontFamily}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12" TextWrapping="Wrap"/>
+                    <Button Content="Open Saved Reports Folder" Command="{Binding OpenHistoryFolderCommand}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Progressive Disclosure: Collapsed Advanced / Developer Settings -->
+            <Expander IsExpanded="False" Style="{StaticResource NeutralExpanderStyle}" Margin="0,0,0,14">
+                <Expander.Header>
+                    <StackPanel>
+                        <TextBlock Text="Advanced / Developer Settings" Style="{StaticResource CardHeaderStyle}"/>
+                        <TextBlock Text="Developer token and build verification details" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Expander.Header>
+
+                <StackPanel>
+                    <Grid Margin="0,0,0,14">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                            <TextBlock Text="Optional GitHub Token (only needed if the repository is private or rate-limited)"
-                                       FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Optional GitHub Token (only needed for private repositories or higher API rate limits)"
+                                       FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
                             <TextBox Text="{Binding GitHubTokenInput, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{StaticResource DarkTextBoxStyle}"
+                                     Style="{StaticResource NeutralTextBoxStyle}"
                                      FontFamily="{StaticResource MonoFontFamily}"
                                      ToolTip="Optional GitHub Personal Access Token (leave blank for public releases)"/>
                         </StackPanel>
@@ -83,25 +176,15 @@
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 VerticalAlignment="Bottom"/>
                     </Grid>
-                </StackPanel>
-            </Border>
 
-            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="{Binding PrivilegeHeader}" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,10"/>
-                    <TextBlock Text="{Binding PrivilegeText}" FontWeight="SemiBold" Margin="0,0,0,10" TextWrapping="Wrap"/>
-                    <TextBlock Text="{Binding HistoryFolder, StringFormat='{}Saved reports folder: {0}'}" FontFamily="{StaticResource MonoFontFamily}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,14" TextWrapping="Wrap"/>
-                    <Button Content="Open Saved Reports Folder" Command="{Binding OpenHistoryFolderCommand}" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left"/>
+                    <Border Style="{StaticResource SubCardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Build &amp; SHA-256 Verification" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6"/>
+                            <TextBlock Text="{Binding BuildIntegritySummary}" FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="18"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource CardBorderStyle}">
-                <StackPanel>
-                    <TextBlock Text="ABOUT LAPTOPTESTER" Style="{StaticResource SectionEyebrowStyle}" Margin="0,0,0,8"/>
-                    <TextBlock Text="LaptopTester Open Edition — Laptop Hardware &amp; Pre-Purchase Diagnostic Suite" FontWeight="SemiBold" Margin="0,0,0,4" TextWrapping="Wrap"/>
-                    <TextBlock Text="Checks genuine hardware specs against BIOS firmware to catch edited specs, measures battery wear, tests screen pixels, keyboard, audio, USB ports, and exports HTML/JSON reports." Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19"/>
-                </StackPanel>
-            </Border>
+            </Expander>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

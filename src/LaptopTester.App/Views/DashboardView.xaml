@@ -13,71 +13,124 @@
                     <TextBlock Text="{Binding TitleText}" Style="{StaticResource PageTitleStyle}"/>
                     <TextBlock Text="{Binding SubtitleText}" Style="{StaticResource PageSubtitleStyle}"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="{Binding RescanLabel}"
-                            Command="{Binding ScanSystemCommand}"
-                            IsEnabled="{Binding IsScanning, Converter={StaticResource InverseBool}}"
-                            Style="{StaticResource SecondaryButtonStyle}"
-                            Margin="0,0,10,0"/>
-                    <Button Content="{Binding QuickTestBtnLabel}"
-                            Command="{Binding StartQuickTestCommand}"
-                            Style="{StaticResource PrimaryButtonStyle}"/>
-                </StackPanel>
+                <Button Grid.Column="1"
+                        Content="{Binding RescanLabel}"
+                        Command="{Binding ScanSystemCommand}"
+                        IsEnabled="{Binding IsScanning, Converter={StaticResource InverseBool}}"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        VerticalAlignment="Center"/>
             </Grid>
 
-            <!-- Windows 11 4-Column Quick Action Tiles -->
+            <!-- Hero Action Card: Circular Health Ring + Single Primary CTA -->
+            <Border Style="{StaticResource CardBorderStyle}" Padding="22,20" Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Circular Health / Progress Ring (96x96) -->
+                    <Grid Grid.Column="0" Width="96" Height="96" Margin="0,0,22,0" VerticalAlignment="Center">
+                        <Ellipse Width="80" Height="80" Stroke="{DynamicResource BgElevatedBrush}" StrokeThickness="7"/>
+                        <Path Width="96" Height="96"
+                              Data="{Binding HeroRingPercent, Converter={StaticResource PercentToArc}}"
+                              Stroke="{Binding HeroRingStatus, Converter={StaticResource StatusToBrush}}"
+                              StrokeThickness="7"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"/>
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding HeroRingPrimaryText}"
+                                       FontFamily="{StaticResource MonoFontFamily}"
+                                       FontSize="20" FontWeight="Bold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding HeroRingCaption}"
+                                       FontSize="10.5" FontWeight="Medium"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       HorizontalAlignment="Center" Margin="0,1,0,0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Status Summary -->
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,20,0">
+                        <TextBlock Text="{Binding HeroHeadline}" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        <TextBlock Text="{Binding HeroDescription}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" Margin="0,5,0,0"/>
+                    </StackPanel>
+
+                    <!-- Single Primary CTA with F2 Hint -->
+                    <Button Grid.Column="2"
+                            Command="{Binding StartQuickTestCommand}"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Padding="18,11" MinHeight="42"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding QuickCheckCtaLabel}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Border Background="#2A808080" BorderBrush="#44808080" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="F2" FontFamily="{StaticResource MonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryFgBrush}"/>
+                            </Border>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Live Metric Quick Cards (4-Column Grid) -->
             <UniformGrid Columns="4" Margin="0,0,0,16">
-                <Button Command="{Binding OpenHardwareTileCommand}" CommandParameter="Hardware" Style="{StaticResource TileButtonStyle}" Margin="0,0,10,0">
+                <Button Command="{Binding OpenHardwareTileCommand}" CommandParameter="Hardware" Style="{StaticResource TileButtonStyle}" Margin="0,0,12,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="42"/>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="14"/>
                         </Grid.ColumnDefinitions>
-                        <Border Background="{StaticResource AccentOrangeMutedBrush}" BorderBrush="{StaticResource AccentOrangeBorderBrush}" BorderThickness="1" CornerRadius="8" Width="38" Height="38" HorizontalAlignment="Left">
-                            <Path Data="{StaticResource IconCpu}" Fill="{StaticResource AccentOrangeHoverBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border Background="{DynamicResource BgElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Width="38" Height="38" HorizontalAlignment="Left">
+                            <Path Data="{StaticResource IconCpu}" Fill="{DynamicResource TextPrimaryBrush}" Width="17" Height="17" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="8,0,6,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TileHardware}" FontSize="13.5" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding TileHardwareSub}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding TileHardware}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="{Binding TileHardwareSub}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                         </StackPanel>
-                        <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Fill="{StaticResource TextMutedBrush}" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                        <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Fill="{DynamicResource TextMutedBrush}" Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
                 </Button>
 
-                <Button Command="{Binding OpenHardwareTileCommand}" CommandParameter="Battery" Style="{StaticResource TileButtonStyle}" Margin="0,0,10,0">
+                <Button Command="{Binding OpenHardwareTileCommand}" CommandParameter="Battery" Style="{StaticResource TileButtonStyle}" Margin="0,0,12,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="42"/>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="14"/>
                         </Grid.ColumnDefinitions>
-                        <Border Background="{StaticResource StatusPassBgBrush}" BorderBrush="{StaticResource StatusPassBorderBrush}" BorderThickness="1" CornerRadius="8" Width="38" Height="38" HorizontalAlignment="Left">
-                            <Path Data="{StaticResource IconBattery}" Fill="{StaticResource StatusPassBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border Background="{Binding TileBatteryStatus, Converter={StaticResource StatusToBgBrush}}"
+                                BorderBrush="{Binding TileBatteryStatus, Converter={StaticResource StatusToBorderBrush}}"
+                                BorderThickness="1" CornerRadius="8" Width="38" Height="38" HorizontalAlignment="Left">
+                            <Path Data="{StaticResource IconBattery}" Fill="{Binding TileBatteryStatus, Converter={StaticResource StatusToBrush}}" Width="17" Height="17" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="8,0,6,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TileBattery}" FontSize="13.5" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding TileBatterySub}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding TileBattery}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="{Binding TileBatterySub}" FontSize="12" FontWeight="Medium" Foreground="{Binding TileBatteryStatus, Converter={StaticResource StatusToBrush}}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                         </StackPanel>
-                        <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Fill="{StaticResource TextMutedBrush}" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                        <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Fill="{DynamicResource TextMutedBrush}" Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
                 </Button>
 
-                <Button Command="{Binding OpenHardwareTileCommand}" CommandParameter="AntiFake" Style="{StaticResource TileButtonStyle}" Margin="0,0,10,0">
+                <Button Command="{Binding OpenHardwareTileCommand}" CommandParameter="AntiFake" Style="{StaticResource TileButtonStyle}" Margin="0,0,12,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="42"/>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="14"/>
                         </Grid.ColumnDefinitions>
-                        <Border Background="{StaticResource StatusWarnBgBrush}" BorderBrush="{StaticResource StatusWarnBorderBrush}" BorderThickness="1" CornerRadius="8" Width="38" Height="38" HorizontalAlignment="Left">
-                            <Path Data="{StaticResource IconShield}" Fill="{StaticResource StatusWarnBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border Background="{Binding TileAntiFakeStatus, Converter={StaticResource StatusToBgBrush}}"
+                                BorderBrush="{Binding TileAntiFakeStatus, Converter={StaticResource StatusToBorderBrush}}"
+                                BorderThickness="1" CornerRadius="8" Width="38" Height="38" HorizontalAlignment="Left">
+                            <Path Data="{StaticResource IconShield}" Fill="{Binding TileAntiFakeStatus, Converter={StaticResource StatusToBrush}}" Width="17" Height="17" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="8,0,6,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TileAntiFake}" FontSize="13.5" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding TileAntiFakeSub}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding TileAntiFake}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="{Binding TileAntiFakeSub}" FontSize="12" FontWeight="Medium" Foreground="{Binding TileAntiFakeStatus, Converter={StaticResource StatusToBrush}}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                         </StackPanel>
-                        <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Fill="{StaticResource TextMutedBrush}" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                        <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Fill="{DynamicResource TextMutedBrush}" Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
                 </Button>
 
@@ -86,158 +139,111 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="42"/>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="14"/>
                         </Grid.ColumnDefinitions>
-                        <Border Background="{StaticResource StatusFailBgBrush}" BorderBrush="{StaticResource StatusFailBorderBrush}" BorderThickness="1" CornerRadius="8" Width="38" Height="38" HorizontalAlignment="Left">
-                            <Path Data="{StaticResource IconGauge}" Fill="{StaticResource StatusFailBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border Background="{Binding TileBenchmarkStatus, Converter={StaticResource StatusToBgBrush}}"
+                                BorderBrush="{Binding TileBenchmarkStatus, Converter={StaticResource StatusToBorderBrush}}"
+                                BorderThickness="1" CornerRadius="8" Width="38" Height="38" HorizontalAlignment="Left">
+                            <Path Data="{StaticResource IconGauge}" Fill="{Binding TileBenchmarkStatus, Converter={StaticResource StatusToBrush}}" Width="17" Height="17" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="8,0,6,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TileBenchmark}" FontSize="13.5" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding TileBenchmarkSub}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding TileBenchmark}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="{Binding TileBenchmarkSub}" FontSize="12" FontWeight="Medium" Foreground="{Binding TileBenchmarkStatus, Converter={StaticResource StatusToBrush}}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                         </StackPanel>
-                        <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Fill="{StaticResource TextMutedBrush}" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                        <Path Grid.Column="2" Data="{StaticResource IconChevronRight}" Fill="{DynamicResource TextMutedBrush}" Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
                 </Button>
             </UniformGrid>
 
-            <!-- Two-Column System Info + Overview -->
-            <Grid Margin="0,0,0,16">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.15*"/>
-                    <ColumnDefinition Width="16"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-
-                <!-- Left Card: System Specifications -->
-                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,14">
-                            <StackPanel Orientation="Horizontal">
-                                <Border Background="{StaticResource AccentOrangeMutedBrush}" BorderBrush="{StaticResource AccentOrangeBorderBrush}" BorderThickness="1" CornerRadius="6" Width="28" Height="28" Margin="0,0,10,0">
-                                    <Path Data="{StaticResource IconLaptop}" Fill="{StaticResource AccentOrangeHoverBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                                <TextBlock Text="{Binding SystemInfoHeader}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <Border HorizontalAlignment="Right"
-                                    Background="{StaticResource StatusWarnBgBrush}"
-                                    BorderBrush="{StaticResource StatusWarnBorderBrush}"
-                                    BorderThickness="1" CornerRadius="4" Padding="8,3"
+            <!-- Full-Width System Information Table with Monochrome Row Icons + Copy Specs -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <Grid Margin="0,0,0,14">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding SystemInfoHeader}" Style="{StaticResource CardHeaderStyle}" VerticalAlignment="Center"/>
+                            <Border Margin="12,0,0,0"
+                                    Background="{DynamicResource StatusWarnBgBrush}"
+                                    BorderBrush="{DynamicResource StatusWarnBorderBrush}"
+                                    BorderThickness="1" CornerRadius="5" Padding="8,2"
                                     Visibility="{Binding VmNotice, Converter={StaticResource NullToVis}}">
-                                <TextBlock Text="{Binding VmNotice}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource StatusWarnBrush}"/>
+                                <TextBlock Text="{Binding VmNotice}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource StatusWarnBrush}"/>
                             </Border>
-                        </Grid>
-
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="118"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-
-                            <Border Grid.Row="0" Grid.ColumnSpan="2" Height="1" Background="{StaticResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Model" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,6,0,8"/>
-                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ModelText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,8"/>
-
-                            <Border Grid.Row="1" Grid.ColumnSpan="2" Height="1" Background="{StaticResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="OS" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,8"/>
-                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding OsText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,8"/>
-
-                            <Border Grid.Row="2" Grid.ColumnSpan="2" Height="1" Background="{StaticResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="CPU" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,8"/>
-                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CpuText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,8"/>
-
-                            <Border Grid.Row="3" Grid.ColumnSpan="2" Height="1" Background="{StaticResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="RAM" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,8"/>
-                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding RamText}" Style="{StaticResource MonoDataStyle}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,8"/>
-
-                            <Border Grid.Row="4" Grid.ColumnSpan="2" Height="1" Background="{StaticResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
-                            <TextBlock Grid.Row="4" Grid.Column="0" Text="GPU" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,8"/>
-                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding GpuText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,8"/>
-
-                            <Border Grid.Row="5" Grid.ColumnSpan="2" Height="1" Background="{StaticResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
-                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Storage / Disk" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,8"/>
-                            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding StorageText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,8"/>
-
-                            <Border Grid.Row="6" Grid.ColumnSpan="2" Height="1" Background="{StaticResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
-                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Display" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,8"/>
-                            <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding DisplayText}" Style="{StaticResource MonoDataStyle}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,8"/>
-
-                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Battery" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,0"/>
-                            <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding BatteryText}" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeTextBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                <!-- Right Card: Suite Capabilities & Tip -->
-                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                            <Border Background="{StaticResource AccentOrangeBrush}" CornerRadius="8" Width="44" Height="44" Margin="0,0,12,0">
-                                <Path Data="{StaticResource IconSettings}" Fill="#060608" Width="21" Height="21" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{Binding AboutTitle}" FontSize="16" FontWeight="SemiBold"/>
-                                <TextBlock Text="Windows 11 Fluent · .NET 10 WPF Suite" Foreground="{StaticResource AccentOrangeTextBrush}" FontSize="12" FontWeight="Medium"/>
-                            </StackPanel>
                         </StackPanel>
 
-                        <TextBlock Text="{Binding AboutDesc}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="20" Margin="0,0,0,16"/>
+                        <Button HorizontalAlignment="Right"
+                                Command="{Binding CopySpecsCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="12,6" MinHeight="30">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconCopy}" Fill="{DynamicResource TextSecondaryBrush}" Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0"
+                                      Visibility="{Binding IsSpecsCopied, Converter={StaticResource BoolToVis}, ConverterParameter=invert}"/>
+                                <Path Data="{StaticResource IconCheck}" Fill="{DynamicResource StatusPassBrush}" Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0"
+                                      Visibility="{Binding IsSpecsCopied, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Text="{Binding CopySpecsLabel}" FontSize="12.5" FontWeight="Medium"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
 
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource SubCardBorderStyle}" Margin="0,0,6,0">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding FeaturesHeading}" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeTextBrush}" Margin="0,0,0,6"/>
-                                    <TextBlock Text="• Genuine Part Audit (BIOS Check)" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,4"/>
-                                    <TextBlock Text="• Battery Health &amp; 30s Drain Test" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,4"/>
-                                    <TextBlock Text="• CPU, RAM &amp; Drive Speed Test" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5"/>
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Column="1" Style="{StaticResource SubCardBorderStyle}" Margin="6,0,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding PeripheralsHeading}" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeTextBrush}" Margin="0,0,0,6"/>
-                                    <TextBlock Text="• Screen, Keyboard &amp; Touchpad" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,4"/>
-                                    <TextBlock Text="• Speakers, Mic, Webcam &amp; USB" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,0,0,4"/>
-                                    <TextBlock Text="• Shareable HTML / JSON Reports" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5"/>
-                                </StackPanel>
-                            </Border>
-                        </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="28"/>
+                            <ColumnDefinition Width="116"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
-                        <Border Style="{StaticResource AccentCardBorderStyle}">
-                            <TextBlock Text="{Binding TipText}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12.5" LineHeight="18" TextWrapping="Wrap"/>
-                        </Border>
-                    </StackPanel>
-                </Border>
-            </Grid>
+                        <!-- Row 0: Model -->
+                        <Border Grid.Row="0" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
+                        <Path Grid.Row="0" Grid.Column="0" Data="{StaticResource IconLaptop}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="Model" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding ModelText}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,9"/>
 
-            <!-- Bottom Status Row -->
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="16"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Style="{StaticResource SubCardBorderStyle}">
-                    <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource AccentOrangeBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <TextBlock Text="{Binding SessionLabel}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0"/>
-                        <TextBlock Text="{Binding CompletedCountText}" FontWeight="SemiBold" Foreground="{StaticResource AccentOrangeTextBrush}"/>
-                    </StackPanel>
-                </Border>
-                <Border Grid.Column="2" Style="{StaticResource SubCardBorderStyle}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding PrivilegeLabel}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0"/>
-                        <TextBlock Text="{Binding PrivilegeBadge}" FontWeight="SemiBold" FontFamily="{StaticResource MonoFontFamily}"/>
-                        <TextBlock Text="  ·  F1–F7" Foreground="{StaticResource TextMutedBrush}" FontFamily="{StaticResource MonoFontFamily}" Margin="10,0,0,0"/>
-                    </StackPanel>
-                </Border>
-            </Grid>
+                        <!-- Row 1: OS -->
+                        <Border Grid.Row="1" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
+                        <Path Grid.Row="1" Grid.Column="0" Data="{StaticResource IconOs}" Fill="{DynamicResource TextMutedBrush}" Width="13" Height="13" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="Operating System" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding OsText}" FontWeight="Medium" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,9"/>
+
+                        <!-- Row 2: CPU -->
+                        <Border Grid.Row="2" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
+                        <Path Grid.Row="2" Grid.Column="0" Data="{StaticResource IconCpu}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="CPU" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding CpuText}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,9"/>
+
+                        <!-- Row 3: RAM -->
+                        <Border Grid.Row="3" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
+                        <Path Grid.Row="3" Grid.Column="0" Data="{StaticResource IconRam}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="RAM" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding RamText}" Style="{StaticResource MonoDataStyle}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,9,0,9"/>
+
+                        <!-- Row 4: GPU -->
+                        <Border Grid.Row="4" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
+                        <Path Grid.Row="4" Grid.Column="0" Data="{StaticResource IconGpu}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="GPU" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding GpuText}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,9"/>
+
+                        <!-- Row 5: Storage -->
+                        <Border Grid.Row="5" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
+                        <Path Grid.Row="5" Grid.Column="0" Data="{StaticResource IconStorage}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="5" Grid.Column="1" Text="Storage" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="5" Grid.Column="2" Text="{Binding StorageText}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,9"/>
+
+                        <!-- Row 6: Display -->
+                        <Border Grid.Row="6" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Bottom"/>
+                        <Path Grid.Row="6" Grid.Column="0" Data="{StaticResource IconDisplay}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="6" Grid.Column="1" Text="Display" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,9"/>
+                        <TextBlock Grid.Row="6" Grid.Column="2" Text="{Binding DisplayText}" Style="{StaticResource MonoDataStyle}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,9,0,9"/>
+
+                        <!-- Row 7: Battery -->
+                        <Path Grid.Row="7" Grid.Column="0" Data="{StaticResource IconBattery}" Fill="{DynamicResource TextMutedBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="7" Grid.Column="1" Text="Battery" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" Margin="0,9,0,0"/>
+                        <TextBlock Grid.Row="7" Grid.Column="2" Text="{Binding BatteryText}" FontWeight="SemiBold" FontSize="13" Foreground="{Binding TileBatteryStatus, Converter={StaticResource StatusToBrush}}" TextWrapping="Wrap" Margin="0,9,0,0"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

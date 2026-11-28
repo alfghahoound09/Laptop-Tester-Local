@@ -76,15 +76,15 @@ public partial class MainViewModel : ObservableObject
         };
 
         _store.ResultsChanged += (_, _) => RefreshSessionBadge();
+        _loc.LanguageChanged += RefreshLabels;
         Settings.UpdateStatusChanged += res =>
         {
             HasAvailableUpdate = res.IsUpdateAvailable && res.PrimaryAsset is not null;
             AvailableUpdateLabel = HasAvailableUpdate ? $"Update {res.LatestRelease?.TagName}" : "";
         };
 
-        var ver = typeof(MainViewModel).Assembly.GetName().Version;
-        AppVersionLabel = ver is not null ? $"v{ver.Major}.{ver.Minor}.{ver.Build}" : "v1.0.0";
-        PrivilegeShortLabel = HardwareService.IsCurrentProcessAdministrator() ? "ADMIN" : "STANDARD";
+        AppVersionLabel = $"v{GitHubUpdateService.GetCurrentVersion()}";
+        PrivilegeShortLabel = HardwareService.IsCurrentProcessAdministrator() ? "Admin" : "Standard";
         RefreshLabels();
         RefreshSessionBadge();
         Navigate(AppTab.Dashboard);

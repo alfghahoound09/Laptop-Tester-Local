@@ -26,12 +26,8 @@ public partial class WizardStepItem : ObservableObject
     public int Weight { get; }
     public int Priority { get; }
     public QuickTestRoundKind Kind { get; }
-    public string KindLabel => Kind switch
-    {
-        QuickTestRoundKind.Automated => "Auto",
-        QuickTestRoundKind.HybridAuto => "Hybrid",
-        _ => "Input"
-    };
+    public bool IsCoreAutoScan => Priority <= 3;
+    public string KindLabel => IsCoreAutoScan ? "Automatic" : "Interactive";
     public string? DeviceTarget { get; }
 
     [ObservableProperty] private TestStatus _status = TestStatus.Pending;
@@ -60,20 +56,28 @@ public partial class QuickTestViewModel : ObservableObject
     [ObservableProperty] private bool _isRunningAuto;
     [ObservableProperty] private int _currentScore = 100;
     [ObservableProperty] private int _checkedCount;
+    [ObservableProperty] private bool _isAllCompleted;
+    [ObservableProperty] private double _completionPercent;
     [ObservableProperty] private string _verdictText = "";
+    [ObservableProperty] private string _bannerTitle = "Not Tested Yet";
+    [ObservableProperty] private string _bannerSubtitle = "Click 'Run Auto Checks' to scan core hardware, drive health, and battery first.";
+    [ObservableProperty] private TestStatus _bannerStatus = TestStatus.Pending;
     [ObservableProperty] private VerdictBand _verdictBand = VerdictBand.Good;
 
-    // Hybrid Priority Queue & Fail-Fast Options
+    // Advanced Options Popover (hidden behind Gear icon in header)
+    [ObservableProperty] private bool _isAdvancedOpen;
     [ObservableProperty] private bool _enableAcousticLoopback = true;
     [ObservableProperty] private bool _stopOnCriticalFailure = true;
-    [ObservableProperty] private string _hybridQueueStatus = "Click 'Run Hybrid Quick Test' to prioritize hardware, storage, battery, connectivity, camera & audio first.";
+    [ObservableProperty] private string _hybridQueueStatus = "Click 'Run Auto Checks' to run automated scans and step through interactive checks.";
     [ObservableProperty] private bool _hasCriticalAbort;
     [ObservableProperty] private string _criticalAbortMessage = "";
 
-    // Inline Micro-Input Queue (Display -> Touchpad -> Keyboard)
+    // Guided Interactive Modal/Panel (Group 2: P4–P10)
     [ObservableProperty] private string _activeInteractiveStepId = "";
     [ObservableProperty] private string _activeInteractiveTitle = "";
     [ObservableProperty] private string _activeInteractivePrompt = "";
+    [ObservableProperty] private string _activeConfirmYesLabel = "Yes, Working";
+    [ObservableProperty] private string _activeConfirmNoLabel = "No / Issue Found";
     [ObservableProperty] private bool _quickTouchMoved;
     [ObservableProperty] private bool _quickTouchClicked;
     [ObservableProperty] private bool _quickTouchScrolled;
@@ -88,9 +92,10 @@ public partial class QuickTestViewModel : ObservableObject
     [ObservableProperty] private string _failLabel = "";
     [ObservableProperty] private string _skipLabel = "";
     [ObservableProperty] private string _openTestLabel = "";
-    [ObservableProperty] private string _verdictEyebrow = "";
 
     public ObservableCollection<WizardStepItem> Steps { get; } = new();
+    public ObservableCollection<WizardStepItem> AutomatedSteps { get; } = new();
+    public ObservableCollection<WizardStepItem> InteractiveSteps { get; } = new();
 
     public QuickTestViewModel(
         HardwareService hardwareService,
@@ -118,25 +123,29 @@ public partial class QuickTestViewModel : ObservableObject
         RefreshLabels();
         BuildSteps();
         _store.ResultsChanged += (_, _) => SyncFromStore();
+        _loc.LanguageChanged += RefreshLabels;
     }
 
     private void RefreshLabels()
     {
         TitleText = _loc.Get("QuickTest.Title");
-        SubtitleText = "Priority-queued diagnostics: Hardware -> Storage -> Battery -> Connectivity/Camera -> Audio Loopback -> Fast Input Verify";
-        RunAutoLabel = "Run Hybrid Quick Test";
+        SubtitleText = _loc.Get("QuickTest.Subtitle");
+        RunAutoLabel = _loc.Get("QuickTest.RunAuto");
         SaveLabel = _loc.Get("Report.SaveSession");
         PassLabel = _loc.Get("QuickTest.Pass");
         FailLabel = _loc.Get("QuickTest.Fail");
         SkipLabel = _loc.Get("QuickTest.Skip");
-        OpenTestLabel = "Open Test";
-        VerdictEyebrow = "OVERALL VERDICT";
+        OpenTestLabel = "Full Test";
+        SyncFromStore();
     }
 
     private void BuildSteps()
     {
         Steps.Clear();
-        const string pendingText = "Not tested yet";
+        AutomatedSteps.Clear();
+        InteractiveSteps.Clear();
+
+        const string pendingText = "Waiting to run";
         var queue = QuickTestEngine.BuildRoundQueue();
         while (queue.TryDequeue(out var round, out _))
         {
@@ -151,14 +160,41 @@ public partial class QuickTestViewModel : ObservableObject
                 "connectivity" => "Connectivity",
                 _ => null
             };
-            Steps.Add(new WizardStepItem(round.StepId, round.Title, round.Weight, round.Priority, round.Kind, target, pendingText));
+            var item = new WizardStepItem(round.StepId, round.Title, round.Weight, round.Priority, round.Kind, target, pendingText);
+            Steps.Add(item);
+            if (item.IsCoreAutoScan)
+                AutomatedSteps.Add(item);
+            else
+                InteractiveSteps.Add(item);
         }
         SyncFromStore();
     }
 
     [RelayCommand]
+    private void ToggleAdvancedOptions() => IsAdvancedOpen = !IsAdvancedOpen;
+
+    [RelayCommand]
+    private void OpenInteractivePrompt(WizardStepItem? step)
+    {
+        if (step is null || step.IsCoreAutoScan) return;
+        SetGuidedPrompt(step.Id, step.Title, step.Priority);
+    }
+
+    [RelayCommand]
+    private void CloseInteractivePrompt()
+    {
+        ActiveInteractiveStepId = "";
+        ActiveInteractiveTitle = "";
+        ActiveInteractivePrompt = "";
+    }
+
+    [RelayCommand]
+    private Task PlayQuickSpeakerToneAsync() => Task.Run(() => _audioService.PlayStereoTest(true, true, 440));
+
+    [RelayCommand]
     private async Task RunAutoChecksAsync()
     {
+        IsAdvancedOpen = false;
         await RunPriorityQueueAsync(bypassAbortStop: false);
     }
 
@@ -188,7 +224,6 @@ public partial class QuickTestViewModel : ObservableObject
             AntiFakeReport? antiFakeSnapshot = null;
             AcousticLoopbackResult? audioLoopback = null;
 
-            // Background prefetch of independent I/O probes while Priority 1 runs cleanly
             Task<IReadOnlyList<string>>? camerasTask = null;
             Task<IReadOnlyList<DriverIssueDetails>>? pnpIssuesTask = null;
 
@@ -203,8 +238,8 @@ public partial class QuickTestViewModel : ObservableObject
                     continue;
                 }
 
-                MarkRunning(round.StepId, $"Priority {round.Priority}: Running {round.Title}...");
-                HybridQueueStatus = $"Running P{round.Priority}: {round.Title}...";
+                MarkRunning(round.StepId, $"Scanning {round.Title}...");
+                HybridQueueStatus = $"Scanning {round.Title}...";
 
                 if (round.StepId == "hardware")
                 {
@@ -232,7 +267,7 @@ public partial class QuickTestViewModel : ObservableObject
                     if (hwStatus == TestStatus.Failed && StopOnCriticalFailure && !bypassAbortStop)
                     {
                         HasCriticalAbort = true;
-                        CriticalAbortMessage = $"Priority 1 Critical Fail: {hwMsg}. Verdict is Do Not Buy — review Anti-Fake or continue manually.";
+                        CriticalAbortMessage = $"Hardware check flagged a mismatch: {hwMsg}. Review Genuine Audit or continue remaining checks.";
                         break;
                     }
                 }
@@ -247,19 +282,19 @@ public partial class QuickTestViewModel : ObservableObject
                         : TestStatus.Passed;
 
                     string stMsg = smartRisk
-                        ? "SMART failure warning detected"
+                        ? "Drive health failure warning detected"
                         : mislabeledSsd
-                            ? "Drive reports SSD in name but physical media is HDD"
+                            ? "Drive name reports SSD but physical media is HDD"
                             : drives.Count == 0
                                 ? "No internal storage drives detected"
-                                : $"{drives.Count} drive(s) · SMART Healthy";
+                                : $"{drives.Count} drive(s) · Healthy";
 
                     _store.Upsert("storage", round.Title, "Storage", stStatus, stMsg);
 
                     if (stStatus == TestStatus.Failed && StopOnCriticalFailure && !bypassAbortStop)
                     {
                         HasCriticalAbort = true;
-                        CriticalAbortMessage = $"Priority 2 Critical Fail: {stMsg}. Verdict is Do Not Buy — inspect drive immediately or continue.";
+                        CriticalAbortMessage = $"Storage check flagged a fault: {stMsg}. Inspect the drive or continue remaining checks.";
                         break;
                     }
                 }
@@ -270,13 +305,13 @@ public partial class QuickTestViewModel : ObservableObject
                         ? TestStatus.Passed
                         : bat.HealthPercent is > 0 and < 40
                             ? TestStatus.Failed
-                            : bat.HealthPercent is > 0 and < 65
+                            : bat.HealthPercent is > 0 and < 75
                                 ? TestStatus.Warning
                                 : TestStatus.Passed;
 
                     string batMsg = !bat.HasBattery
                         ? "No internal battery / AC Desktop"
-                        : $"Health {bat.HealthPercent:F0}% · {bat.CycleCount} cycles · {bat.FullChargedCapacityMwh}/{bat.DesignedCapacityMwh} mWh";
+                        : $"Health {bat.HealthPercent:F0}% · {bat.FullChargedCapacityMwh}/{bat.DesignedCapacityMwh} mWh";
 
                     _store.Upsert("battery", round.Title, "Power", batStatus, batMsg);
                 }
@@ -298,7 +333,7 @@ public partial class QuickTestViewModel : ObservableObject
                             : TestStatus.Passed;
 
                     _store.Upsert("connectivity", round.Title, "Connectivity", connStatus,
-                        $"USB: {ctrls.Count} ctrl / {devs.Count} dev · Wi-Fi: {wifiNetworks.Count} net · BT: {(bt.HasRadio ? "OK" : "N/A")}");
+                        $"USB: {ctrls.Count} controller(s) / {devs.Count} device(s) · Wi-Fi: {wifiNetworks.Count} network(s) · Bluetooth: {(bt.HasRadio ? "OK" : "Unavailable")}");
                 }
                 else if (round.StepId == "camera")
                 {
@@ -314,10 +349,10 @@ public partial class QuickTestViewModel : ObservableObject
                             : TestStatus.Warning;
 
                     string camMsg = camDriverErr
-                        ? "Webcam driver error reported in Device Manager"
+                        ? "Webcam driver error reported in Windows"
                         : cams.Count > 0
                             ? $"{cams[0]} — detected"
-                            : "No webcam detected — verify privacy shutter or use Fail";
+                            : "No webcam detected — check privacy shutter";
 
                     _store.Upsert("camera", round.Title, "Input", camStatus, camMsg);
                 }
@@ -340,7 +375,7 @@ public partial class QuickTestViewModel : ObservableObject
                                     devs.InputDeviceCount > 0,
                                     0,
                                     false,
-                                    "Audio loopback timed out — verify sound manually or Open Test");
+                                    "Click this step to play a test tone and confirm sound");
                             }
                             catch (Exception ex)
                             {
@@ -350,7 +385,7 @@ public partial class QuickTestViewModel : ObservableObject
                                     devs.InputDeviceCount > 0,
                                     0,
                                     false,
-                                    $"Audio probe skipped ({ex.Message}) — confirm sound manually");
+                                    $"Auto audio probe skipped ({ex.Message}) — confirm sound manually");
                             }
                         }
                         else
@@ -366,9 +401,9 @@ public partial class QuickTestViewModel : ObservableObject
                                 : TestStatus.Pending;
 
                         string spkMsg = !audioLoopback.OutputPresent
-                            ? "No speaker playback device detected"
+                            ? "No speaker output device detected"
                             : string.IsNullOrWhiteSpace(audioLoopback.Summary)
-                                ? "Audio playback device ready — confirm sound or Open Test"
+                                ? "Speaker ready — click to test and confirm"
                                 : audioLoopback.Summary;
 
                         _store.Upsert("speaker", "Stereo Speakers", "Audio", spkStatus, spkMsg);
@@ -386,7 +421,7 @@ public partial class QuickTestViewModel : ObservableObject
                             ? "No microphone input device detected"
                             : audioLoopback.LoopbackDetected
                                 ? audioLoopback.Summary
-                                : "Microphone detected — confirm voice or click Pass/Fail";
+                                : "Microphone detected — click to confirm voice pickup";
 
                         _store.Upsert("microphone", "Microphone Recording", "Audio", micStatus, micMsg);
                     }
@@ -422,7 +457,7 @@ public partial class QuickTestViewModel : ObservableObject
             if (targetPnp is not null && issues.Any(i => i.PnpClass.Equals(targetPnp, StringComparison.OrdinalIgnoreCase)))
             {
                 string label = Steps.FirstOrDefault(s => s.Id == stepId)?.Title ?? stepId;
-                _store.Upsert(stepId, label, "Input", TestStatus.Failed, $"Device Manager reported {targetPnp} driver error");
+                _store.Upsert(stepId, label, "Input", TestStatus.Failed, $"Windows reported a {targetPnp} driver error");
                 return;
             }
         }
@@ -459,8 +494,8 @@ public partial class QuickTestViewModel : ObservableObject
     private static AcousticLoopbackResult BuildDeviceOnlyAudioResult(AudioDeviceSummary summary) =>
         new(summary.OutputDeviceCount > 0, summary.InputDeviceCount > 0, 0, false,
             summary.OutputDeviceCount > 0 && summary.InputDeviceCount > 0
-                ? "Devices detected (acoustic chirp disabled)"
-                : "Audio output/input device missing");
+                ? "Audio devices detected — confirm sound manually"
+                : "Audio output or input device missing");
 
     private void MarkRunning(string stepId, string message)
     {
@@ -511,7 +546,7 @@ public partial class QuickTestViewModel : ObservableObject
             if (verdict is { } status)
             {
                 _store.Upsert("display", "Screen & Dead Pixel Check", "Display", status,
-                    status == TestStatus.Passed ? "User verified screen clean in express check" : "Dead pixel / display defect flagged");
+                    status == TestStatus.Passed ? "User verified screen clean" : "Dead pixel or display defect flagged");
             }
         });
     }
@@ -526,6 +561,44 @@ public partial class QuickTestViewModel : ObservableObject
         QuickKeyLastLabel = "";
     }
 
+    private void SetGuidedPrompt(string stepId, string title, int priority)
+    {
+        ActiveInteractiveStepId = stepId;
+        ActiveInteractiveTitle = $"Step {priority}: {title}";
+        (ActiveInteractivePrompt, ActiveConfirmYesLabel, ActiveConfirmNoLabel) = stepId switch
+        {
+            "speaker" => (
+                "Can you hear sound clearly from both speakers without crackling or distortion?",
+                "Yes, Clear",
+                "No / Distorted"),
+            "microphone" => (
+                "Does your built-in microphone capture your voice cleanly? Open Full Test to record & play back.",
+                "Yes, Clear",
+                "No / Not Working"),
+            "camera" => (
+                "Is your built-in webcam detected and working without obstruction?",
+                "Yes, Working",
+                "No / Not Working"),
+            "connectivity" => (
+                "Are USB ports, Wi-Fi networks, and Bluetooth working as expected?",
+                "Yes, Working",
+                "No / Issues Found"),
+            "display" => (
+                "Inspect the screen for dead pixels, color spots, or bright backlight bleed.",
+                "Yes, Clean",
+                "No / Defects Found"),
+            "touchpad" => (
+                "Swipe across the pad below, tap/click once, and scroll once — passes automatically.",
+                "Yes, Smooth",
+                "No / Unresponsive"),
+            "keyboard" => (
+                $"Press any {QuickKeyTargetCount} keys right now to verify responsiveness, or open the full 104-key test.",
+                "Yes, Responsive",
+                "No / Broken Keys"),
+            _ => ("Did this hardware check pass?", "Yes, Passed", "No / Failed")
+        };
+    }
+
     private void AdvanceInteractiveQueue()
     {
         var interactiveQueue = QuickTestEngine.BuildRoundQueue(
@@ -536,16 +609,8 @@ public partial class QuickTestViewModel : ObservableObject
             var existing = _store.Get(next.StepId);
             if (existing is null || existing.Status == TestStatus.Pending)
             {
-                ActiveInteractiveStepId = next.StepId;
-                ActiveInteractiveTitle = $"Up Next (Priority {next.Priority}): {next.Title}";
-                ActiveInteractivePrompt = next.StepId switch
-                {
-                    "display" => "Launch the color flash screen, inspect for dead pixels, and press P / Enter to Pass or F to Fail.",
-                    "touchpad" => "Swipe across the pad below, tap/click once, and scroll once — auto-passes immediately.",
-                    "keyboard" => $"Tap any {QuickKeyTargetCount} keys right now to auto-pass (or click Fail / Open Full 104-Key Test).",
-                    _ => ""
-                };
-                HybridQueueStatus = $"Auto checks complete — waiting on P{next.Priority}: {next.Title}";
+                SetGuidedPrompt(next.StepId, next.Title, next.Priority);
+                HybridQueueStatus = $"Ready for Step {next.Priority}: {next.Title}";
                 return;
             }
         }
@@ -554,7 +619,7 @@ public partial class QuickTestViewModel : ObservableObject
         ActiveInteractiveTitle = "";
         ActiveInteractivePrompt = "";
         if (!HasCriticalAbort && CheckedCount > 0)
-            HybridQueueStatus = $"Hybrid queue complete — {CheckedCount} / {Steps.Count} checks finished.";
+            HybridQueueStatus = $"All {CheckedCount} / {Steps.Count} checks finished.";
     }
 
     [RelayCommand]
@@ -571,7 +636,13 @@ public partial class QuickTestViewModel : ObservableObject
         };
         var step = Steps.FirstOrDefault(s => s.Id == id);
         if (step is null) return;
-        _store.Upsert(id, step.Title, "QuickTest", status, $"Marked {status}");
+        string summary = status switch
+        {
+            TestStatus.Passed => "Confirmed working",
+            TestStatus.Failed => "Issue reported by user",
+            _ => "Skipped"
+        };
+        _store.Upsert(id, step.Title, "QuickTest", status, summary);
     }
 
     [RelayCommand]
@@ -599,12 +670,14 @@ public partial class QuickTestViewModel : ObservableObject
             deductions,
             "Quick Test Wizard session");
         await _historyService.SaveSessionAsync(session);
-        VerdictText = $"Saved ({session.Id}) — Score {CurrentScore}/100";
+        BannerSubtitle = $"Saved to History ({session.Id})";
     }
 
     private void SyncFromStore()
     {
         int done = 0;
+        bool hasCriticalFail = false;
+
         foreach (var step in Steps)
         {
             var r = _store.Get(step.Id);
@@ -612,10 +685,19 @@ public partial class QuickTestViewModel : ObservableObject
             {
                 step.Status = r.Status;
                 step.Summary = r.Summary;
-                if (r.Status != TestStatus.Pending) done++;
+                if (r.Status is not TestStatus.Pending and not TestStatus.Running)
+                {
+                    done++;
+                    if (r.Status == TestStatus.Failed && step.Id is "hardware" or "storage" or "display")
+                        hasCriticalFail = true;
+                }
             }
         }
+
         CheckedCount = done;
+        IsAllCompleted = Steps.Count > 0 && done >= Steps.Count;
+        CompletionPercent = Steps.Count > 0 ? done * 100.0 / Steps.Count : 0;
+
         var (score, verdict, _) = _engine.Evaluate(_store.Results);
         CurrentScore = score;
         VerdictBand = verdict;
@@ -625,6 +707,34 @@ public partial class QuickTestViewModel : ObservableObject
             VerdictBand.ConsiderCarefully => _loc.Get("Verdict.Consider"),
             _ => _loc.Get("Verdict.DoNotBuy")
         };
+
+        // Strict v2.0 rule: NEVER display "100 / 100 — Good" prematurely when < 10/10 tests completed
+        if (done == 0)
+        {
+            BannerTitle = _loc.Get("Verdict.NotTested");
+            BannerSubtitle = "Click 'Run Auto Checks' to scan core hardware, storage, and battery first.";
+            BannerStatus = TestStatus.Pending;
+        }
+        else if (!IsAllCompleted)
+        {
+            BannerTitle = $"In Progress ({done}/{Steps.Count})";
+            BannerSubtitle = hasCriticalFail
+                ? "A critical hardware, storage, or display fault was flagged. Complete remaining checks or review details."
+                : $"Complete all {Steps.Count} steps to calculate the final /100 score.";
+            BannerStatus = hasCriticalFail ? TestStatus.Failed : TestStatus.Running;
+        }
+        else
+        {
+            BannerTitle = VerdictText;
+            BannerSubtitle = $"All {Steps.Count} checks finished — Final score {CurrentScore} / 100.";
+            BannerStatus = verdict switch
+            {
+                VerdictBand.Good => TestStatus.Passed,
+                VerdictBand.ConsiderCarefully => TestStatus.Warning,
+                _ => TestStatus.Failed
+            };
+        }
+
         if (!IsRunningAuto && !string.IsNullOrEmpty(ActiveInteractiveStepId))
             AdvanceInteractiveQueue();
     }

@@ -10,15 +10,15 @@
         KeyDown="Window_KeyDown">
     <Grid x:Name="RootGrid">
         <Border x:Name="HintBanner"
-                Background="#D80B0B0F"
-                BorderBrush="#7C3612"
+                Background="#E6121213"
+                BorderBrush="#2C2C30"
                 BorderThickness="1"
                 CornerRadius="8"
                 Padding="16,9"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Bottom"
                 Margin="0,0,0,28">
-            <TextBlock x:Name="HintText" Foreground="#FAFAFA" FontSize="13" FontWeight="SemiBold"/>
+            <TextBlock x:Name="HintText" Foreground="#ECECEE" FontSize="13" FontWeight="SemiBold"/>
         </Border>
     </Grid>
 </Window>
