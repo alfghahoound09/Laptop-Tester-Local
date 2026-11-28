@@ -58,7 +58,38 @@ public partial class HardwareHubViewModel : ObservableObject
     public ObservableCollection<SpoofingIndicator> Indicators { get; } = new();
 
     // Battery
-    [ObservableProperty] private BatteryDetails? _battery;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BatteryHealthDisplay))]
+    [NotifyPropertyChangedFor(nameof(BatteryHealthStatus))]
+    [NotifyPropertyChangedFor(nameof(BatteryCycleFriendlyDisplay))]
+    private BatteryDetails? _battery;
+
+    public string BatteryHealthDisplay => Battery is { HasBattery: true } b ? $"{b.HealthPercent:F0}%" : "N/A";
+
+    public TestStatus BatteryHealthStatus => Battery switch
+    {
+        null or { HasBattery: false } => TestStatus.Pending,
+        { HealthPercent: <= 0 } => TestStatus.Pending,
+        { HealthPercent: < 40 } => TestStatus.Failed,
+        { HealthPercent: < 75 } => TestStatus.Warning,
+        _ => TestStatus.Passed
+    };
+
+    /// <summary>Human-friendly cycle count display (hides raw 'EC N/R' dev jargon in primary UI).</summary>
+    public string BatteryCycleFriendlyDisplay
+    {
+        get
+        {
+            if (Battery is null || !Battery.HasBattery) return "N/A";
+            string raw = Battery.CycleDisplay ?? "";
+            if (string.IsNullOrWhiteSpace(raw)
+                || raw.Contains("EC N/R", StringComparison.OrdinalIgnoreCase)
+                || raw.Contains("N/R", StringComparison.OrdinalIgnoreCase))
+                return "Not reported";
+            return raw;
+        }
+    }
+
     [ObservableProperty] private bool _isStressRunning;
     [ObservableProperty] private string _stressStatusText = "";
     [ObservableProperty] private int _stressProgressPercent;
@@ -98,16 +129,17 @@ public partial class HardwareHubViewModel : ObservableObject
         BatteryChecklist.Add(new ChecklistToggleItem("Close heavy background apps or games before starting"));
         BatteryChecklist.Add(new ChecklistToggleItem("Keep Wi-Fi connected for normal everyday load"));
 
+        _loc.LanguageChanged += RefreshLabels;
         RefreshLabels();
         _ = RefreshHardwareAsync();
     }
 
     private void RefreshLabels()
     {
-        TabHardwareLabel = "Hardware Specs";
-        TabAntiFakeLabel = "Anti-Fake Check";
-        TabBatteryLabel = "Battery Health";
-        TabThermalLabel = "Thermals & Speed";
+        TabHardwareLabel = _loc.Get("Dashboard.Tile.Hardware");
+        TabAntiFakeLabel = _loc.Get("Dashboard.Tile.AntiFake");
+        TabBatteryLabel = _loc.Get("Dashboard.Tile.Battery");
+        TabThermalLabel = _loc.Get("Dashboard.Tile.Benchmark");
         TabStorageAuditLabel = "Storage & Drivers";
         StressButtonText = IsStressRunning ? _loc.Get("Battery.StressStop") : _loc.Get("Battery.StressStart");
 
@@ -164,7 +196,7 @@ public partial class HardwareHubViewModel : ObservableObject
             Indicators.Clear();
             foreach (var ind in r.Indicators) Indicators.Add(ind);
 
-            _store.Upsert("hardware", "Hardware & Anti-Fake", "Core",
+            _store.Upsert("hardware", "Hardware & Authenticity Check", "Core",
                 r.IsClean ? TestStatus.Passed : (r.OverallRisk == SpoofingRisk.High ? TestStatus.Failed : TestStatus.Warning),
                 AntiFakeBannerText);
         }
@@ -180,13 +212,17 @@ public partial class HardwareHubViewModel : ObservableObject
             Battery = await _batteryService.GetBatteryInfoAsync();
             if (Battery.HasBattery)
             {
-                var st = Battery.HealthPercent is > 0 and < 60 ? TestStatus.Warning : TestStatus.Passed;
-                _store.Upsert("battery", "Battery Health", "Power", st,
-                    $"Health {Battery.HealthPercent:F0}% · {Battery.CycleCount} cycles · {Battery.FullChargedCapacityMwh}/{Battery.DesignedCapacityMwh} mWh");
+                var st = Battery.HealthPercent is > 0 and < 40
+                    ? TestStatus.Failed
+                    : Battery.HealthPercent is > 0 and < 75
+                        ? TestStatus.Warning
+                        : TestStatus.Passed;
+                _store.Upsert("battery", "Battery Health & Real Capacity", "Power", st,
+                    $"Health {Battery.HealthPercent:F0}% · Cycles: {BatteryCycleFriendlyDisplay} · {Battery.FullChargedCapacityMwh}/{Battery.DesignedCapacityMwh} mWh");
             }
             else
             {
-                _store.Upsert("battery", "Battery Health", "Power", TestStatus.Passed, "No internal battery / AC Desktop");
+                _store.Upsert("battery", "Battery Health & Real Capacity", "Power", TestStatus.Passed, "No internal battery / AC Desktop");
             }
         }
         finally { IsBusy = false; }
@@ -238,7 +274,7 @@ public partial class HardwareHubViewModel : ObservableObject
         {
             var (read, write) = await _storageService.RunSpeedTestAsync(sizeMb: 128);
             StorageBenchResult = $"Sequential Read: {read:0.0} MB/s  ·  Write: {write:0.0} MB/s";
-            _store.Upsert("storage", "Storage Health & Speed", "Storage", TestStatus.Passed, StorageBenchResult);
+            _store.Upsert("storage", "Storage & Drive Health (SMART)", "Storage", TestStatus.Passed, StorageBenchResult);
         }
         catch (Exception ex)
         {
@@ -278,8 +314,10 @@ public partial class HardwareHubViewModel : ObservableObject
         {
             var progress = new Progress<string>(msg => BenchmarkStatus = msg);
             Benchmark = await _benchService.RunBenchmarkAsync(includeDisk: true, progress);
-            BenchmarkStatus = $"Done · {Benchmark.OverallTier}";
+            BenchmarkStatus = $"Completed · {Benchmark.OverallTier}";
             Thermal = await _benchService.CaptureThermalSnapshotAsync();
+            _store.Upsert("benchmark", "Speed Benchmark", "Core", TestStatus.Passed,
+                $"{Benchmark.CpuMultiScore:N0} pts · {Benchmark.OverallTier}");
         }
         finally { IsBusy = false; }
     }

@@ -16,6 +16,26 @@ public sealed class LocalizationTests
     }
 
     [Fact]
+    public void LanguageSwitching_SupportsEnglishAndVietnamese()
+    {
+        var loc = new LocalizationService();
+        Assert.Equal("en", loc.CurrentLanguage);
+        Assert.Equal("Dashboard", loc.Get("Nav.Dashboard"));
+
+        bool raised = false;
+        loc.LanguageChanged += () => raised = true;
+
+        loc.SetLanguage("vi");
+        Assert.True(raised);
+        Assert.Equal("vi", loc.CurrentLanguage);
+        Assert.Equal("Tổng quan", loc.Get("Nav.Dashboard"));
+        Assert.Equal("Cài đặt", loc.Get("Settings.Title"));
+
+        loc.SetLanguage("en");
+        Assert.Equal("Dashboard", loc.Get("Nav.Dashboard"));
+    }
+
+    [Fact]
     public void AllKeys_HaveNonEmptyEnglishCopyWithoutLanguageSetting()
     {
         var loc = new LocalizationService();

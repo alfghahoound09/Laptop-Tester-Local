@@ -52,13 +52,13 @@ public sealed class ConvertersTests
     }
 
     [Theory]
-    [InlineData(TestStatus.Passed, "#22C55E", "#0F2618")]
-    [InlineData(TestStatus.Warning, "#FACC15", "#29210A")]
-    [InlineData(TestStatus.Running, "#FF853D", "#241208")]
-    [InlineData(TestStatus.Failed, "#EF4444", "#2C1215")]
-    [InlineData(TestStatus.Pending, "#8E8E9B", "#1A1A22")]
-    [InlineData(TestStatus.Skipped, "#8E8E9B", "#1A1A22")]
-    public void StatusConverters_ReturnExpectedColors(TestStatus status, string fgHex, string bgHex)
+    [InlineData(TestStatus.Passed, "#34D399", "#11241D")]
+    [InlineData(TestStatus.Warning, "#FBBF24", "#261F10")]
+    [InlineData(TestStatus.Running, "#ECECEE", "#232326")]
+    [InlineData(TestStatus.Failed, "#F87171", "#291617")]
+    [InlineData(TestStatus.Pending, "#71717A", "#1E1E21")]
+    [InlineData(TestStatus.Skipped, "#71717A", "#1E1E21")]
+    public void StatusConverters_ReturnUltraNeutralMonochromeV2Tokens(TestStatus status, string fgHex, string bgHex)
     {
         var fg = new StatusToBrushConverter();
         var bg = new StatusToBgBrushConverter();
@@ -73,24 +73,24 @@ public sealed class ConvertersTests
         var fg = new StatusToBrushConverter();
         var bg = new StatusToBgBrushConverter();
 
-        Assert.Equal("#22C55E", Hex(fg.Convert(true, typeof(Brush), null!, CultureInfo.InvariantCulture)));
-        Assert.Equal("#EF4444", Hex(fg.Convert(false, typeof(Brush), null!, CultureInfo.InvariantCulture)));
-        Assert.Equal("#0F2618", Hex(bg.Convert(true, typeof(Brush), null!, CultureInfo.InvariantCulture)));
-        Assert.Equal("#2C1215", Hex(bg.Convert(false, typeof(Brush), null!, CultureInfo.InvariantCulture)));
+        Assert.Equal("#34D399", Hex(fg.Convert(true, typeof(Brush), null!, CultureInfo.InvariantCulture)));
+        Assert.Equal("#F87171", Hex(fg.Convert(false, typeof(Brush), null!, CultureInfo.InvariantCulture)));
+        Assert.Equal("#11241D", Hex(bg.Convert(true, typeof(Brush), null!, CultureInfo.InvariantCulture)));
+        Assert.Equal("#291617", Hex(bg.Convert(false, typeof(Brush), null!, CultureInfo.InvariantCulture)));
 
-        Assert.Equal("#22C55E", Hex(fg.Convert(SpoofingRisk.None, typeof(Brush), null!, CultureInfo.InvariantCulture)));
-        Assert.Equal("#FACC15", Hex(fg.Convert(SpoofingRisk.Low, typeof(Brush), null!, CultureInfo.InvariantCulture)));
-        Assert.Equal("#EF4444", Hex(fg.Convert(SpoofingRisk.Medium, typeof(Brush), null!, CultureInfo.InvariantCulture)));
-        Assert.Equal("#EF4444", Hex(fg.Convert(SpoofingRisk.High, typeof(Brush), null!, CultureInfo.InvariantCulture)));
+        Assert.Equal("#34D399", Hex(fg.Convert(SpoofingRisk.None, typeof(Brush), null!, CultureInfo.InvariantCulture)));
+        Assert.Equal("#FBBF24", Hex(fg.Convert(SpoofingRisk.Low, typeof(Brush), null!, CultureInfo.InvariantCulture)));
+        Assert.Equal("#F87171", Hex(fg.Convert(SpoofingRisk.Medium, typeof(Brush), null!, CultureInfo.InvariantCulture)));
+        Assert.Equal("#F87171", Hex(fg.Convert(SpoofingRisk.High, typeof(Brush), null!, CultureInfo.InvariantCulture)));
 
-        Assert.Equal("#8E8E9B", Hex(fg.Convert("other", typeof(Brush), null!, CultureInfo.InvariantCulture)));
-        Assert.Equal("#1A1A22", Hex(bg.Convert("other", typeof(Brush), null!, CultureInfo.InvariantCulture)));
+        Assert.Equal("#71717A", Hex(fg.Convert("other", typeof(Brush), null!, CultureInfo.InvariantCulture)));
+        Assert.Equal("#1E1E21", Hex(bg.Convert("other", typeof(Brush), null!, CultureInfo.InvariantCulture)));
     }
 
     [Theory]
-    [InlineData(VerdictBand.Good, "#22C55E", "#0F2618")]
-    [InlineData(VerdictBand.ConsiderCarefully, "#FACC15", "#29210A")]
-    [InlineData(VerdictBand.DoNotBuy, "#EF4444", "#2C1215")]
+    [InlineData(VerdictBand.Good, "#34D399", "#11241D")]
+    [InlineData(VerdictBand.ConsiderCarefully, "#FBBF24", "#261F10")]
+    [InlineData(VerdictBand.DoNotBuy, "#F87171", "#291617")]
     public void VerdictConverters_ReturnExpectedColors(VerdictBand band, string fgHex, string bgHex)
     {
         var fg = new VerdictToBrushConverter();
@@ -98,8 +98,30 @@ public sealed class ConvertersTests
 
         Assert.Equal(fgHex, Hex(fg.Convert(band, typeof(Brush), null!, CultureInfo.InvariantCulture)));
         Assert.Equal(bgHex, Hex(bg.Convert(band, typeof(Brush), null!, CultureInfo.InvariantCulture)));
-        Assert.Equal("#FF853D", Hex(fg.Convert("bad", typeof(Brush), null!, CultureInfo.InvariantCulture)));
-        Assert.Equal("#241208", Hex(bg.Convert("bad", typeof(Brush), null!, CultureInfo.InvariantCulture)));
+        Assert.Equal("#71717A", Hex(fg.Convert("bad", typeof(Brush), null!, CultureInfo.InvariantCulture)));
+        Assert.Equal("#1E1E21", Hex(bg.Convert("bad", typeof(Brush), null!, CultureInfo.InvariantCulture)));
+    }
+
+    [Fact]
+    public void StatusLabel_FailedWarnVisibility_AndArcGeometryConverters_WorkCorrectly()
+    {
+        var labelConv = new StatusToLabelConverter();
+        Assert.Equal("Scanning...", labelConv.Convert(TestStatus.Running, typeof(string), null!, CultureInfo.InvariantCulture));
+        Assert.Equal("Pending", labelConv.Convert(TestStatus.Pending, typeof(string), null!, CultureInfo.InvariantCulture));
+        Assert.Equal("Passed", labelConv.Convert(TestStatus.Passed, typeof(string), null!, CultureInfo.InvariantCulture));
+
+        var fwVis = new FailedOrWarnToVisibilityConverter();
+        Assert.Equal(Visibility.Visible, fwVis.Convert(TestStatus.Failed, typeof(Visibility), null!, CultureInfo.InvariantCulture));
+        Assert.Equal(Visibility.Visible, fwVis.Convert(TestStatus.Warning, typeof(Visibility), null!, CultureInfo.InvariantCulture));
+        Assert.Equal(Visibility.Collapsed, fwVis.Convert(TestStatus.Passed, typeof(Visibility), null!, CultureInfo.InvariantCulture));
+        Assert.Equal(Visibility.Collapsed, fwVis.Convert(TestStatus.Pending, typeof(Visibility), null!, CultureInfo.InvariantCulture));
+
+        var arcConv = new PercentToArcGeometryConverter();
+        Assert.Same(Geometry.Empty, arcConv.Convert(0.0, typeof(Geometry), null!, CultureInfo.InvariantCulture));
+        var halfArc = Assert.IsType<PathGeometry>(arcConv.Convert(50.0, typeof(Geometry), null!, CultureInfo.InvariantCulture));
+        Assert.Single(halfArc.Figures);
+        var fullArc = Assert.IsType<PathGeometry>(arcConv.Convert(100.0, typeof(Geometry), null!, CultureInfo.InvariantCulture));
+        Assert.Single(fullArc.Figures);
     }
 
     [Fact]

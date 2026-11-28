@@ -1,0 +1,91 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- LaptopTester v2.0 — Ultra-Neutral Monochrome Dark (Carbon / Neutral Zinc) -->
+    <!-- Strictly NO blue tint, NO pure black, NO orange accent -->
+    <Color x:Key="BgAppColor">#121213</Color>
+    <Color x:Key="BgSidebarColor">#0E0E10</Color>
+    <Color x:Key="BgSurfaceColor">#1A1A1C</Color>
+    <Color x:Key="BgElevatedColor">#232326</Color>
+    <Color x:Key="BgHoverColor">#2A2A2E</Color>
+    <Color x:Key="BgPressedColor">#161618</Color>
+    <Color x:Key="NavActiveBgColor">#1D1D20</Color>
+    <Color x:Key="BorderSubtleColor">#2C2C30</Color>
+    <Color x:Key="BorderStrongColor">#3B3B40</Color>
+
+    <Color x:Key="TextPrimaryColor">#ECECEE</Color>
+    <Color x:Key="TextSecondaryColor">#8E8E93</Color>
+    <Color x:Key="TextMutedColor">#636366</Color>
+
+    <!-- Primary CTA & Interactive States (Monochrome Ivory) -->
+    <Color x:Key="PrimaryBgColor">#F4F4F5</Color>
+    <Color x:Key="PrimaryFgColor">#121213</Color>
+    <Color x:Key="PrimaryHoverColor">#E4E4E7</Color>
+    <Color x:Key="PrimaryPressedColor">#D4D4D8</Color>
+    <Color x:Key="ActiveIndicatorColor">#F4F4F5</Color>
+    <Color x:Key="FocusRingColor">#D4D4D8</Color>
+
+    <!-- Semantic Status Colors (ONLY for hardware/test results) -->
+    <Color x:Key="StatusPassColor">#34D399</Color>
+    <Color x:Key="StatusPassBgColor">#11241D</Color>
+    <Color x:Key="StatusPassBorderColor">#1F4D3D</Color>
+
+    <Color x:Key="StatusWarnColor">#FBBF24</Color>
+    <Color x:Key="StatusWarnBgColor">#261F10</Color>
+    <Color x:Key="StatusWarnBorderColor">#544218</Color>
+
+    <Color x:Key="StatusFailColor">#F87171</Color>
+    <Color x:Key="StatusFailBgColor">#291617</Color>
+    <Color x:Key="StatusFailBorderColor">#5E272A</Color>
+
+    <Color x:Key="StatusPendingColor">#71717A</Color>
+    <Color x:Key="StatusPendingBgColor">#1E1E21</Color>
+    <Color x:Key="StatusPendingBorderColor">#323236</Color>
+
+    <Color x:Key="ScrollThumbColor">#343439</Color>
+    <Color x:Key="ScrollThumbHoverColor">#4E4E55</Color>
+    <Color x:Key="CanvasBgColor">#0E0E10</Color>
+
+    <!-- Brushes (referenced via DynamicResource across Styles and Views) -->
+    <SolidColorBrush x:Key="BgAppBrush" Color="{StaticResource BgAppColor}"/>
+    <SolidColorBrush x:Key="BgSidebarBrush" Color="{StaticResource BgSidebarColor}"/>
+    <SolidColorBrush x:Key="BgSurfaceBrush" Color="{StaticResource BgSurfaceColor}"/>
+    <SolidColorBrush x:Key="BgElevatedBrush" Color="{StaticResource BgElevatedColor}"/>
+    <SolidColorBrush x:Key="BgHoverBrush" Color="{StaticResource BgHoverColor}"/>
+    <SolidColorBrush x:Key="BgPressedBrush" Color="{StaticResource BgPressedColor}"/>
+    <SolidColorBrush x:Key="NavActiveBgBrush" Color="{StaticResource NavActiveBgColor}"/>
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource BorderSubtleColor}"/>
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrongColor}"/>
+
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}"/>
+
+    <SolidColorBrush x:Key="PrimaryBgBrush" Color="{StaticResource PrimaryBgColor}"/>
+    <SolidColorBrush x:Key="PrimaryFgBrush" Color="{StaticResource PrimaryFgColor}"/>
+    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="{StaticResource PrimaryHoverColor}"/>
+    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="{StaticResource PrimaryPressedColor}"/>
+    <SolidColorBrush x:Key="ActiveIndicatorBrush" Color="{StaticResource ActiveIndicatorColor}"/>
+    <SolidColorBrush x:Key="FocusRingBrush" Color="{StaticResource FocusRingColor}"/>
+
+    <SolidColorBrush x:Key="StatusPassBrush" Color="{StaticResource StatusPassColor}"/>
+    <SolidColorBrush x:Key="StatusPassBgBrush" Color="{StaticResource StatusPassBgColor}"/>
+    <SolidColorBrush x:Key="StatusPassBorderBrush" Color="{StaticResource StatusPassBorderColor}"/>
+
+    <SolidColorBrush x:Key="StatusWarnBrush" Color="{StaticResource StatusWarnColor}"/>
+    <SolidColorBrush x:Key="StatusWarnBgBrush" Color="{StaticResource StatusWarnBgColor}"/>
+    <SolidColorBrush x:Key="StatusWarnBorderBrush" Color="{StaticResource StatusWarnBorderColor}"/>
+
+    <SolidColorBrush x:Key="StatusFailBrush" Color="{StaticResource StatusFailColor}"/>
+    <SolidColorBrush x:Key="StatusFailBgBrush" Color="{StaticResource StatusFailBgColor}"/>
+    <SolidColorBrush x:Key="StatusFailBorderBrush" Color="{StaticResource StatusFailBorderColor}"/>
+
+    <SolidColorBrush x:Key="StatusPendingBrush" Color="{StaticResource StatusPendingColor}"/>
+    <SolidColorBrush x:Key="StatusPendingBgBrush" Color="{StaticResource StatusPendingBgColor}"/>
+    <SolidColorBrush x:Key="StatusPendingBorderBrush" Color="{StaticResource StatusPendingBorderColor}"/>
+
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="{StaticResource ScrollThumbColor}"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="{StaticResource ScrollThumbHoverColor}"/>
+    <SolidColorBrush x:Key="CanvasBgBrush" Color="{StaticResource CanvasBgColor}"/>
+
+</ResourceDictionary>

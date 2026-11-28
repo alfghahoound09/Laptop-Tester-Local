@@ -22,6 +22,15 @@ if ($Version -notmatch '^(\d+)\.(\d+)\.(\d+)') {
     throw "Version '$Version' must start with Major.Minor.Patch"
 }
 $assemblyVer = "$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
+$commitSha = ''
+try {
+    $gitSha = (& git -C $repoRoot rev-parse HEAD 2>$null)
+    if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($gitSha)) {
+        $commitSha = $gitSha.Trim()
+    }
+}
+catch { }
+$builtAtUtc = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 
 $publishRoot = Join-Path $repoRoot 'publish'
 $portableDir = Join-Path $publishRoot "$Runtime-portable"
@@ -40,19 +49,25 @@ if (-not $SkipTests) {
 
 # 1. Portable single-file self-contained .exe
 Write-Host "Publishing portable single-file executable..."
-dotnet publish $appProj `
-    -c Release `
-    -r $Runtime `
-    --self-contained true `
-    -p:PublishSingleFile=true `
-    -p:IncludeNativeLibrariesForSelfExtract=true `
-    -p:EnableCompressionInSingleFile=true `
-    -p:DebugType=none `
-    -p:DebugSymbols=false `
-    -p:Version=$Version `
-    -p:AssemblyVersion=$assemblyVer `
-    -p:FileVersion=$assemblyVer `
-    -o $portableDir
+$portableArgs = @(
+    'publish', $appProj,
+    '-c', 'Release',
+    '-r', $Runtime,
+    '--self-contained', 'true',
+    '-p:PublishSingleFile=true',
+    '-p:IncludeNativeLibrariesForSelfExtract=true',
+    '-p:EnableCompressionInSingleFile=true',
+    '-p:DebugType=none',
+    '-p:DebugSymbols=false',
+    "-p:Version=$Version",
+    "-p:AssemblyVersion=$assemblyVer",
+    "-p:FileVersion=$assemblyVer",
+    '-o', $portableDir
+)
+if (-not [string]::IsNullOrWhiteSpace($commitSha)) {
+    $portableArgs += "-p:SourceRevisionId=$commitSha"
+}
+& dotnet @portableArgs
 if ($LASTEXITCODE -ne 0) { throw "Portable publish failed." }
 
 $portableSrc = Join-Path $portableDir 'LaptopTester.exe'
@@ -80,17 +95,23 @@ if (-not $SkipInstaller) {
 
     if ($iscc) {
         Write-Host "Publishing self-contained installer payload..."
-        dotnet publish $appProj `
-            -c Release `
-            -r $Runtime `
-            --self-contained true `
-            -p:PublishSingleFile=false `
-            -p:DebugType=none `
-            -p:DebugSymbols=false `
-            -p:Version=$Version `
-            -p:AssemblyVersion=$assemblyVer `
-            -p:FileVersion=$assemblyVer `
-            -o $installerInputDir
+        $installerArgs = @(
+            'publish', $appProj,
+            '-c', 'Release',
+            '-r', $Runtime,
+            '--self-contained', 'true',
+            '-p:PublishSingleFile=false',
+            '-p:DebugType=none',
+            '-p:DebugSymbols=false',
+            "-p:Version=$Version",
+            "-p:AssemblyVersion=$assemblyVer",
+            "-p:FileVersion=$assemblyVer",
+            '-o', $installerInputDir
+        )
+        if (-not [string]::IsNullOrWhiteSpace($commitSha)) {
+            $installerArgs += "-p:SourceRevisionId=$commitSha"
+        }
+        & dotnet @installerArgs
         if ($LASTEXITCODE -ne 0) { throw "Installer payload publish failed." }
 
         Write-Host "Compiling Windows installer via $iscc..."
@@ -102,13 +123,30 @@ if (-not $SkipInstaller) {
     }
 }
 
-# 3. Generate SHA256SUMS.txt
+# 3. Generate SHA256SUMS.txt (with commit SHA & binary SHA-256 metadata headers for same-version hotfix checks)
 $checksumPath = Join-Path $distDir 'SHA256SUMS.txt'
 $artifacts = Get-ChildItem -Path $distDir -Filter '*.exe' | Sort-Object Name
-$lines = foreach ($file in $artifacts) {
-    $hash = (Get-FileHash -Path $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  $($file.Name)"
+$allLines = [System.Collections.Generic.List[string]]::new()
+$allLines.Add("# version: $Version")
+if (-not [string]::IsNullOrWhiteSpace($commitSha)) {
+    $allLines.Add("# commit: $commitSha")
 }
-Set-Content -Path $checksumPath -Value $lines -Encoding UTF8
+$allLines.Add("# built_at: $builtAtUtc")
+
+$installedAppExe = Join-Path $installerInputDir 'LaptopTester.exe'
+if (Test-Path -LiteralPath $installedAppExe) {
+    $appHash = (Get-FileHash -Path $installedAppExe -Algorithm SHA256).Hash.ToLowerInvariant()
+    $allLines.Add("# app_sha256: $appHash")
+}
+if (Test-Path -LiteralPath $portableDest) {
+    $portHash = (Get-FileHash -Path $portableDest -Algorithm SHA256).Hash.ToLowerInvariant()
+    $allLines.Add("# portable_sha256: $portHash")
+}
+
+foreach ($file in $artifacts) {
+    $hash = (Get-FileHash -Path $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    $allLines.Add("$hash  $($file.Name)")
+}
+Set-Content -Path $checksumPath -Value $allLines -Encoding UTF8
 Write-Host "Checksums written to $checksumPath"
 Get-ChildItem -Path $distDir | Select-Object Name, Length

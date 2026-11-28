@@ -73,4 +73,75 @@ public sealed class QuickTestViewModelTests
             Assert.Equal("Keyboard", navTarget);
         }
     }
+
+    [Fact]
+    public void HybridInlineTouchpadAndKeyboard_AutoPassWhenThresholdsAreMet()
+    {
+        var (vm, store, _, dir) = CreateSut();
+        using (dir)
+        {
+            // Mark Priority 8 (display) done so Priority Queue advances from Priority 9 (touchpad) to Priority 10 (keyboard)
+            vm.SetStepStatusCommand.Execute("display|Pass");
+            vm.ActiveInteractiveStepId = "touchpad";
+            vm.RecordQuickTouchpadActivity(moved: true, clicked: false, scrolled: false);
+            Assert.Equal(TestStatus.Pending, vm.Steps.First(s => s.Id == "touchpad").Status);
+
+            vm.RecordQuickTouchpadActivity(moved: false, clicked: true, scrolled: true);
+            Assert.Equal(TestStatus.Passed, store.Get("touchpad")?.Status);
+            Assert.Equal(TestStatus.Passed, vm.Steps.First(s => s.Id == "touchpad").Status);
+            Assert.Equal("keyboard", vm.ActiveInteractiveStepId);
+
+            foreach (string key in new[] { "A", "S", "D", "F", "G" })
+                vm.RecordQuickKeyPress(key);
+            Assert.Equal(5, vm.QuickKeysCount);
+            Assert.Equal(TestStatus.Pending, vm.Steps.First(s => s.Id == "keyboard").Status);
+
+            vm.RecordQuickKeyPress("H");
+            Assert.Equal(TestStatus.Passed, store.Get("keyboard")?.Status);
+            Assert.Equal(TestStatus.Passed, vm.Steps.First(s => s.Id == "keyboard").Status);
+        }
+    }
+
+    [Fact]
+    public void TwoStageSplit_PrematureScoreGuard_AndGuidedInteractivePrompts_FollowV2Spec()
+    {
+        var (vm, _, _, dir) = CreateSut();
+        using (dir)
+        {
+            // Two-stage separation: P1-P3 automated only, P4-P10 interactive
+            Assert.Equal(3, vm.AutomatedSteps.Count);
+            Assert.Equal(7, vm.InteractiveSteps.Count);
+            Assert.All(vm.AutomatedSteps, s => Assert.True(s.IsCoreAutoScan));
+            Assert.All(vm.InteractiveSteps, s => Assert.False(s.IsCoreAutoScan));
+
+            // Never displays 100/100 Good prematurely when < 10/10 tests completed
+            Assert.False(vm.IsAllCompleted);
+            Assert.Equal("Not Tested Yet", vm.BannerTitle);
+
+            vm.SetStepStatusCommand.Execute("hardware|Pass");
+            Assert.False(vm.IsAllCompleted);
+            Assert.Equal("In Progress (1/10)", vm.BannerTitle);
+
+            // Opening an automated step does not open an interactive prompt
+            vm.OpenInteractivePromptCommand.Execute(vm.AutomatedSteps[0]);
+            Assert.Equal("", vm.ActiveInteractiveStepId);
+
+            // Opening speaker step shows clear plain-language guided prompt
+            var speakerStep = vm.InteractiveSteps.First(s => s.Id == "speaker");
+            vm.OpenInteractivePromptCommand.Execute(speakerStep);
+            Assert.Equal("speaker", vm.ActiveInteractiveStepId);
+            Assert.Contains("both speakers", vm.ActiveInteractivePrompt, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("Yes, Clear", vm.ActiveConfirmYesLabel);
+            Assert.Equal("No / Distorted", vm.ActiveConfirmNoLabel);
+
+            // Completing all 10 steps reveals final score & verdict
+            foreach (var step in vm.Steps)
+                vm.SetStepStatusCommand.Execute($"{step.Id}|Pass");
+
+            Assert.True(vm.IsAllCompleted);
+            Assert.Equal(10, vm.CheckedCount);
+            Assert.Equal(100, vm.CurrentScore);
+            Assert.Contains("Good", vm.BannerTitle);
+        }
+    }
 }

@@ -1,8 +1,8 @@
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "2.0.0"
 #endif
 #ifndef FileVersion
-  #define FileVersion "1.0.0.0"
+  #define FileVersion "2.0.0.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\publish\win-x64-installer"
@@ -36,6 +36,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
+SetupIconFile=..\src\LaptopTester.App\Assets\LaptopTester.ico
 UninstallDisplayIcon={app}\LaptopTester.exe
 
 [Languages]

@@ -4,6 +4,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using LaptopTester.App.Services;
 using LaptopTester.App.ViewModels;
 using LaptopTester.App.Views;
 using LaptopTester.Core.Localization;
@@ -29,14 +30,27 @@ public partial class App : Application
         ConfigureServices(services);
         _serviceProvider = services.BuildServiceProvider();
 
+        var updater = _serviceProvider.GetRequiredService<GitHubUpdateService>();
+        var savedPrefs = updater.LoadSettings();
+        if (!verifyMode)
+        {
+            _serviceProvider.GetRequiredService<LocalizationService>().SetLanguage(savedPrefs.Language);
+            ThemeManager.ApplyTheme(savedPrefs.ThemeMode);
+        }
+        else
+        {
+            ThemeManager.ApplyTheme("Dark");
+        }
+
         var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+        var mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
         mainWindow.Show();
 
         if (verifyMode)
         {
             try
             {
-                await RunVisualVerificationAsync(mainWindow, _serviceProvider.GetRequiredService<MainViewModel>(), e.Args[1]);
+                await RunVisualVerificationAsync(mainWindow, mainViewModel, e.Args[1]);
             }
             catch (Exception ex)
             {
@@ -45,34 +59,61 @@ public partial class App : Application
             }
             Shutdown(0);
         }
+        else
+        {
+            updater.CleanupOldUpdateDownloads();
+            _ = mainViewModel.CheckForUpdateInBackgroundAsync();
+        }
     }
 
     private static async Task RunVisualVerificationAsync(MainWindow win, MainViewModel vm, string outDir)
     {
         Directory.CreateDirectory(outDir);
-        await Task.Delay(2500); // allow initial hardware scan to populate
+        await Task.Delay(2200); // allow initial hardware scan to populate
 
-        await SaveWindowRenderAsync(win, Path.Combine(outDir, "01_dashboard.png"));
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "01_dashboard_dark.png"));
 
         vm.Navigate(AppTab.QuickTest);
         await Task.Delay(350);
-        await SaveWindowRenderAsync(win, Path.Combine(outDir, "02_quicktest.png"));
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "02_quicktest_dark.png"));
 
         vm.Navigate(AppTab.Hardware);
         await vm.Hardware.RunAntiFakeScanAsync();
         vm.Hardware.SelectSubTab("AntiFake");
         await Task.Delay(350);
-        await SaveWindowRenderAsync(win, Path.Combine(outDir, "03_antifake.png"));
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "03_hardware_antifake_dark.png"));
 
         vm.Hardware.SelectSubTab("Battery");
         await vm.Hardware.CheckBatteryAsync();
         await Task.Delay(350);
-        await SaveWindowRenderAsync(win, Path.Combine(outDir, "04_battery.png"));
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "04_hardware_battery_dark.png"));
 
         vm.Navigate(AppTab.Devices);
-        vm.Devices.SelectSection("Keyboard");
+        vm.Devices.SelectSection("Hub");
+        await Task.Delay(300);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "05_devices_hub_dark.png"));
+
+        vm.Navigate(AppTab.Report);
+        await Task.Delay(300);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "06_report_dark.png"));
+
+        vm.Navigate(AppTab.History);
         await Task.Delay(350);
-        await SaveWindowRenderAsync(win, Path.Combine(outDir, "05_keyboard.png"));
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "07_history_dark.png"));
+
+        vm.Navigate(AppTab.Settings);
+        await Task.Delay(300);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "08_settings_dark.png"));
+
+        // Verify Light Mode switch live
+        vm.Settings.SelectedTheme = "Light";
+        ThemeManager.ApplyTheme("Light");
+        await Task.Delay(300);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "09_settings_light.png"));
+
+        vm.Navigate(AppTab.Dashboard);
+        await Task.Delay(300);
+        await SaveWindowRenderAsync(win, Path.Combine(outDir, "10_dashboard_light.png"));
     }
 
     private static async Task SaveWindowRenderAsync(Window win, string path)
@@ -106,6 +147,7 @@ public partial class App : Application
         services.AddSingleton<SystemAuditService>();
         services.AddSingleton<QuickTestEngine>();
         services.AddSingleton<HistoryReportService>();
+        services.AddSingleton<GitHubUpdateService>();
 
         services.AddSingleton<DashboardViewModel>();
         services.AddSingleton<HardwareHubViewModel>();
